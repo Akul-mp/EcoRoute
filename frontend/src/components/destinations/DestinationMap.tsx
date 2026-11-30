@@ -478,7 +478,7 @@ export const DestinationMap: React.FC<Props> = ({
           >
             <SlidersHorizontal size={14} color="#94A3B8" />
             <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>Show All 3</span>
-            <span style={{ fontSize: '0.65rem', color: '#64748B' }}>Compare Map</span>
+            <span style={{ fontSize: '0.68rem', color: '#94A3B8' }}>Compare Map</span>
           </button>
         </div>
       )}
@@ -519,10 +519,10 @@ export const DestinationMap: React.FC<Props> = ({
                 ⏱ <b>{activeOption.durationFormatted}</b>
               </span>
               <span style={{ color: '#FCD34D' }}>
-                💳 <b>{activeOption.costFormatted}</b>
+                <b>{activeOption.costFormatted}</b>
               </span>
               <span style={{ color: '#6EE7B7' }}>
-                🌱 <b>{activeOption.emissionsFormatted}</b>
+                <b>{activeOption.emissionsFormatted}</b>
               </span>
             </div>
           </div>
@@ -537,7 +537,7 @@ export const DestinationMap: React.FC<Props> = ({
       <div style={{
         padding: '8px 16px',
         fontSize: '0.72rem',
-        color: '#64748B',
+        color: '#94A3B8',
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
@@ -548,13 +548,13 @@ export const DestinationMap: React.FC<Props> = ({
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#38BDF8' }} /> ⚡ Fastest
+            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#38BDF8' }} /> Fastest
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#F59E0B' }} /> 💰 Economical
+            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#F59E0B' }} /> Economical
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#10B981' }} /> 🌱 Greenest
+            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#10B981' }} /> Greenest
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
             <span style={{ width: 7, height: 7, borderRadius: '2px', background: 'rgba(16, 185, 129, 0.4)', border: '1px dashed #10B981' }} /> WII Sanctuary

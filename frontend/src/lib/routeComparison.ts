@@ -119,7 +119,7 @@ export function computeMultiRoutes(params: {
   const fastest: MultiRouteOption = {
     id: 'fastest',
     title: 'Fastest Route',
-    badge: '⚡ FASTEST',
+    badge: 'Fastest',
     badgeColor: '#0284C7',
     modeLabel: isLongHaul ? 'Domestic Flight + Electric Taxi' : 'Vande Bharat / Highway Express',
     durationMins: fastestDurationMins,
@@ -156,7 +156,7 @@ export function computeMultiRoutes(params: {
   const economical: MultiRouteOption = {
     id: 'economical',
     title: 'Most Economical',
-    badge: '💰 LOWEST FARE',
+    badge: 'Lowest Fare',
     badgeColor: '#D97706',
     modeLabel: isRailDistance ? 'Indian Railways Sleeper / 2S Superfast' : 'State RTC Express Bus',
     durationMins: economicalDurationMins,
@@ -187,7 +187,7 @@ export function computeMultiRoutes(params: {
   const greenest: MultiRouteOption = {
     id: 'greenest',
     title: 'Greenest Route',
-    badge: '🌱 LOWEST CARBON',
+    badge: 'Lowest Carbon',
     badgeColor: '#059669',
     modeLabel: 'Electric Train (Indian Railways / Vande Bharat) / EV',
     durationMins: greenestDurationMins,

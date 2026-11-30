@@ -106,15 +106,27 @@ def compare_eco_twin(
     """
     Constructs and compares an Eco-Impact Twin alternative for the chosen destination.
     """
-    dest = db.query(Destination).filter(Destination.id == req.baseline_destination_id).first()
-    if not dest:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Baseline destination not found.")
+    if req.custom_dest_name and req.custom_dest_lat is not None and req.custom_dest_lng is not None:
+        dest_name = req.custom_dest_name
+        dest_slug = req.custom_dest_name.lower().replace(" ", "-")
+        dest_lat = req.custom_dest_lat
+        dest_lng = req.custom_dest_lng
+    elif req.baseline_destination_id is not None:
+        dest = db.query(Destination).filter(Destination.id == req.baseline_destination_id).first()
+        if not dest:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Baseline destination not found.")
+        dest_name = dest.name
+        dest_slug = dest.slug
+        dest_lat = dest.latitude
+        dest_lng = dest.longitude
+    else:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Destination ID or custom destination coordinates required.")
 
     comparison = EcoTwinService.generate_twin_comparison(
-        baseline_dest_name=dest.name,
-        baseline_slug=dest.slug,
-        baseline_lat=dest.latitude,
-        baseline_lng=dest.longitude,
+        baseline_dest_name=dest_name,
+        baseline_slug=dest_slug,
+        baseline_lat=dest_lat,
+        baseline_lng=dest_lng,
         origin_lat=req.origin_lat,
         origin_lng=req.origin_lng,
         baseline_mode=req.baseline_mode,

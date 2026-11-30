@@ -94,7 +94,7 @@ export const SavedTripsList: React.FC<Props> = ({ onPlanNew }) => {
           </button>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: '20px' }}>
           {trips.map((trip) => {
             const twinData = trip.trip_data_json?.twin;
             const compData = trip.trip_data_json?.comparison;

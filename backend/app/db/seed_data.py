@@ -740,6 +740,217 @@ DEMO_DESTINATIONS = [
             {"common": "Nilgiri Tahr", "scientific": "Nilgiritragus hylocrius", "taxa": "Mammalia", "iucn": "EN", "sensitive": True},
             {"common": "Indian Leopard", "scientific": "Panthera pardus fusca", "taxa": "Mammalia", "iucn": "VU", "sensitive": True}
         ]
+    },
+    {
+        "name": "Alleppey & Kuttanad Backwater Waterways",
+        "slug": "alleppey-backwaters",
+        "state": "Kerala",
+        "region": "Malabar Coast & Vembanad Wetland",
+        "latitude": 9.4981,
+        "longitude": 76.3388,
+        "short_description": "Ramsar wetland lagoon network navigated by solar-electric ferries and non-motorized canoes.",
+        "description": "Kuttanad's below-sea-level paddy polders and Vembanad Lake form a critical Ramsar estuarine ecosystem. EcoRoute promotes solar-hybrid water taxis and hand-paddled village canoes over diesel houseboats.",
+        "primary_category": "Nature",
+        "estimated_entry_cost_inr": 200.0,
+        "accessibility_features": "Main jetty terminals and solar ferry boarding ramps are wheelchair accessible.",
+        "is_accessible": True,
+        "is_closed": False,
+        "coordinates_source": "Kerala State Water Transport / Ramsar Registry",
+        "verification_status": "Curated & Verified",
+        "image_url": "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=1200&q=80",
+        "image_author": "Kerala Backwaters Archive",
+        "image_license": "Unsplash Commercial Free",
+        "image_attribution": "Vembanad Wetland Photography",
+        "sensitivity_level": "High Conservation Buffer",
+        "sensitivity_score": 0.68,
+        "activities": [
+            {"name": "Solar Ferry & Canoe Village Loop", "type": "eco_boating", "suitability": {"max_wind_kmh": 25}},
+            {"name": "Kuttanad Paddy Wetland Birding", "type": "birdwatching", "suitability": {"min_light": "day"}}
+        ],
+        "biodiversity": [
+            {"common": "Spot-billed Pelican", "scientific": "Pelecanus philippensis", "taxa": "Aves", "iucn": "NT", "sensitive": False},
+            {"common": "Smooth-coated Otter", "scientific": "Lutrogale perspicillata", "taxa": "Mammalia", "iucn": "VU", "sensitive": True}
+        ]
+    },
+    {
+        "name": "Tirthan Valley & Great Himalayan National Park",
+        "slug": "tirthan-ghnp",
+        "state": "Himachal Pradesh",
+        "region": "Western Himalayas (Kullu)",
+        "latitude": 31.6400,
+        "longitude": 77.4400,
+        "short_description": "UNESCO World Heritage temperate Himalayan valley with glacier-fed trout streams and wooden homestays.",
+        "description": "Gateway to the Great Himalayan National Park (GHNP), Tirthan Valley enforces strict zero-road-intrusion policies inside core zones, preserving western tragopan habitats and community-run riverside eco-lodges.",
+        "primary_category": "Trekking",
+        "estimated_entry_cost_inr": 150.0,
+        "accessibility_features": "Riverside village trails are gentle; high-altitude GHNP treks are steep.",
+        "is_accessible": False,
+        "is_closed": False,
+        "coordinates_source": "HP Forest Department / UNESCO World Heritage",
+        "verification_status": "Curated & Verified",
+        "image_url": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80",
+        "image_author": "Himalayan Trail Collective",
+        "image_license": "Unsplash Commercial Free",
+        "image_attribution": "Tirthan River Valley",
+        "sensitivity_level": "High Conservation Buffer",
+        "sensitivity_score": 0.72,
+        "activities": [
+            {"name": "GHNP Buffer Forest Trail", "type": "trekking", "suitability": {"max_precip_mm": 10}},
+            {"name": "Catch-and-Release River Walk", "type": "nature_walk", "suitability": {"min_light": "day"}}
+        ],
+        "biodiversity": [
+            {"common": "Western Tragopan", "scientific": "Tragopan melanocephalus", "taxa": "Aves", "iucn": "VU", "sensitive": True},
+            {"common": "Himalayan Black Bear", "scientific": "Ursus thibetanus", "taxa": "Mammalia", "iucn": "VU", "sensitive": True}
+        ]
+    },
+    {
+        "name": "Ziro Valley & Apatani Cultural Landscape",
+        "slug": "ziro-valley",
+        "state": "Arunachal Pradesh",
+        "region": "Eastern Himalayas",
+        "latitude": 27.5449,
+        "longitude": 93.8197,
+        "short_description": "UNESCO-tentative pine-clad plateau celebrated for indigenous zero-chemical paddy-fish agroforestry.",
+        "description": "Ziro Valley is home to the Apatani community, whose sustainable wet-rice and bamboo agroforestry operates without machinery or chemical fertilizers, surrounded by Talley Valley Wildlife Sanctuary.",
+        "primary_category": "Cultural heritage",
+        "estimated_entry_cost_inr": 100.0,
+        "accessibility_features": "Valley floor cycling and heritage village paths are flat and accessible.",
+        "is_accessible": True,
+        "is_closed": False,
+        "coordinates_source": "Arunachal Pradesh Tourism / UNESCO Tentative List",
+        "verification_status": "Curated & Verified",
+        "image_url": "https://images.unsplash.com/photo-1511497584788-87676104235f?auto=format&fit=crop&w=1200&q=80",
+        "image_author": "North-East Heritage Guild",
+        "image_license": "Unsplash Commercial Free",
+        "image_attribution": "Ziro Pine Plateau",
+        "sensitivity_level": "Moderate Ecological Sensitivity",
+        "sensitivity_score": 0.45,
+        "activities": [
+            {"name": "Apatani Agroforestry Cycling Loop", "type": "cultural_walk", "suitability": {"max_precip_mm": 15}},
+            {"name": "Talley Valley Bamboo Forest Walk", "type": "nature_walk", "suitability": {"min_light": "day"}}
+        ],
+        "biodiversity": [
+            {"common": "Clouded Leopard", "scientific": "Neofelis nebulosa", "taxa": "Mammalia", "iucn": "VU", "sensitive": True}
+        ]
+    },
+    {
+        "name": "Chilika Lake & Mangalajodi Wetland",
+        "slug": "chilika-mangalajodi",
+        "state": "Odisha",
+        "region": "Eastern Coastal Lagoon",
+        "latitude": 19.9142,
+        "longitude": 85.4258,
+        "short_description": "Asia's largest brackish lagoon and community-led migratory bird conservation marsh.",
+        "description": "Once a poaching hotspot, Mangalajodi on Chilika Lake is now an internationally acclaimed community-managed bird sanctuary where former hunters guide silent wooden-pole boat safaris.",
+        "primary_category": "Wildlife",
+        "estimated_entry_cost_inr": 150.0,
+        "accessibility_features": "Flat boardwalks and stable wooden country boats suitable for all ages.",
+        "is_accessible": True,
+        "is_closed": False,
+        "coordinates_source": "Chilika Development Authority / Ramsar Site",
+        "verification_status": "Curated & Verified",
+        "image_url": "https://images.unsplash.com/photo-1575550959106-5a7defe28b56?auto=format&fit=crop&w=1200&q=80",
+        "image_author": "Mangalajodi Conservation Trust",
+        "image_license": "Unsplash Commercial Free",
+        "image_attribution": "Chilika Wetland Birding",
+        "sensitivity_level": "High Conservation Buffer",
+        "sensitivity_score": 0.70,
+        "activities": [
+            {"name": "Silent Wooden Boat Birding", "type": "birding_boat", "suitability": {"max_wind_kmh": 22}}
+        ],
+        "biodiversity": [
+            {"common": "Irrawaddy Dolphin", "scientific": "Orcaella brevirostris", "taxa": "Mammalia", "iucn": "EN", "sensitive": True},
+            {"common": "Greater Flamingo", "scientific": "Phoenicopterus roseus", "taxa": "Aves", "iucn": "LC", "sensitive": False}
+        ]
+    },
+    {
+        "name": "Pachmarhi Biosphere & Satpura Ranges",
+        "slug": "pachmarhi-satpura",
+        "state": "Madhya Pradesh",
+        "region": "Satpura Central Highlands",
+        "latitude": 22.4674,
+        "longitude": 78.4346,
+        "short_description": "UNESCO sandstone plateau featuring ancient rock-art shelters, sal forests, and walking safaris.",
+        "description": "Satpura and Pachmarhi pioneer non-vehicular walking and canoe safaris in central India, minimizing diesel jeep pressure while protecting Mahadeo hills biodiversity.",
+        "primary_category": "Nature",
+        "estimated_entry_cost_inr": 250.0,
+        "accessibility_features": "Plateau viewpoints accessible by EV shuttle; canyon trails have stone steps.",
+        "is_accessible": True,
+        "is_closed": False,
+        "coordinates_source": "MP Forest Department / UNESCO MAB",
+        "verification_status": "Curated & Verified",
+        "image_url": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80",
+        "image_author": "Satpura Naturalist Collective",
+        "image_license": "Unsplash Commercial Free",
+        "image_attribution": "Satpura Sandstone Ridges",
+        "sensitivity_level": "High Conservation Buffer",
+        "sensitivity_score": 0.65,
+        "activities": [
+            {"name": "Satpura Walking & Canoe Safari", "type": "nature_walk", "suitability": {"max_temp_c": 38}},
+            {"name": "Bhimbetka & Rock Shelter Trail", "type": "cultural_heritage", "suitability": {"min_light": "day"}}
+        ],
+        "biodiversity": [
+            {"common": "Indian Giant Squirrel", "scientific": "Ratufa indica", "taxa": "Mammalia", "iucn": "LC", "sensitive": False}
+        ]
+    },
+    {
+        "name": "Kodaikanal & Berijam Shola Reserve",
+        "slug": "kodaikanal-shola",
+        "state": "Tamil Nadu",
+        "region": "Palani Hills (Western Ghats)",
+        "latitude": 10.2381,
+        "longitude": 77.4892,
+        "short_description": "High-elevation montane shola forest and freshwater lake corridor with strict vehicle permits.",
+        "description": "Nestled in the Palani Hills, Berijam Lake and Kodaikanal's shola grasslands regulate regional watersheds. Access to Berijam is capped by Forest Department permits to prevent traffic congestion.",
+        "primary_category": "Nature",
+        "estimated_entry_cost_inr": 150.0,
+        "accessibility_features": "Lakefront promenade and Coaker's Walk are paved and wheelchair friendly.",
+        "is_accessible": True,
+        "is_closed": False,
+        "coordinates_source": "Tamil Nadu Forest Department",
+        "verification_status": "Curated & Verified",
+        "image_url": "https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?auto=format&fit=crop&w=1200&q=80",
+        "image_author": "Palani Hills Conservation",
+        "image_license": "Unsplash Commercial Free",
+        "image_attribution": "Palani Hills Shola Canopy",
+        "sensitivity_level": "High Conservation Buffer",
+        "sensitivity_score": 0.68,
+        "activities": [
+            {"name": "Berijam Shola Canopy Walk", "type": "nature_walk", "suitability": {"max_precip_mm": 15}},
+            {"name": "Kurinji Ecological Study", "type": "nature_study", "suitability": {"min_light": "day"}}
+        ],
+        "biodiversity": [
+            {"common": "Nilgiri Wood Pigeon", "scientific": "Columba elphinstonii", "taxa": "Aves", "iucn": "VU", "sensitive": True}
+        ]
+    },
+    {
+        "name": "Girnar & Sasangir Forest Buffer",
+        "slug": "girnar-sasangir",
+        "state": "Gujarat",
+        "region": "Saurashtra Dry Deciduous",
+        "latitude": 21.5222,
+        "longitude": 70.5278,
+        "short_description": "Last wild refuge of the Asiatic Lion paired with ancient basalt hill heritage trails.",
+        "description": "The Girnar-Sasangir landscape protects the world's only wild Asiatic Lion population alongside Maldhari pastoral communities. Tourism is strictly zoned with regulated e-permits.",
+        "primary_category": "Wildlife",
+        "estimated_entry_cost_inr": 600.0,
+        "accessibility_features": "Devalia interpretation zone offers accessible bus loops.",
+        "is_accessible": True,
+        "is_closed": False,
+        "coordinates_source": "Gujarat Forest Department",
+        "verification_status": "Curated & Verified",
+        "image_url": "https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=1200&q=80",
+        "image_author": "Saurashtra Wildlife Archive",
+        "image_license": "Unsplash Commercial Free",
+        "image_attribution": "Girnar Hills & Dry Forest",
+        "sensitivity_level": "Critical / Regulated Core",
+        "sensitivity_score": 0.85,
+        "activities": [
+            {"name": "Devalia Eco-Bus Interpretation", "type": "wildlife_safari", "suitability": {"max_temp_c": 42}}
+        ],
+        "biodiversity": [
+            {"common": "Asiatic Lion", "scientific": "Panthera leo persica", "taxa": "Mammalia", "iucn": "EN", "sensitive": True}
+        ]
     }
 ]
 

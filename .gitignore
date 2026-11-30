@@ -1,13 +1,15 @@
 # Dependencies
 node_modules/
+frontend/node_modules/
 backend/venv/
 venv/
 .venv/
 
-# Build outputs
+# Build outputs & caches
 frontend/dist/
 dist/
 .vercel/
+*.tsbuildinfo
 
 # Python
 __pycache__/
@@ -16,11 +18,20 @@ __pycache__/
 *.sqlite3
 *.db
 .pytest_cache/
+.coverage
+htmlcov/
 
 # Environment files
-.env.local
-.env.*.local
+.env
+.env.*
+!.env.example
 
-# OS
+# Logs
+*.log
+npm-debug.log*
+
+# Editors & OS
+.vscode/
+.idea/
 .DS_Store
 Thumbs.db

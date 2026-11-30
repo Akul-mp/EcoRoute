@@ -256,7 +256,10 @@ class ItineraryLegInput(BaseModel):
 
 
 class ItineraryComparisonRequest(BaseModel):
-    baseline_destination_id: int
+    baseline_destination_id: Optional[int] = None
+    custom_dest_name: Optional[str] = None
+    custom_dest_lat: Optional[float] = None
+    custom_dest_lng: Optional[float] = None
     baseline_mode: str = "diesel_suv"
     baseline_occupancy: int = 1
     origin_lat: float = 12.9716

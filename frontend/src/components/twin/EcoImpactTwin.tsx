@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import type { DestinationSummary, ItineraryTwinComparison } from '../../types';
 import { api } from '../../lib/api';
-import { Bookmark, CheckCircle2, ChevronDown, ChevronUp, Train, Car, Plane, Zap, IndianRupee, Leaf, Check } from 'lucide-react';
+import { Bookmark, CheckCircle2, ChevronDown, ChevronUp, Train, Car, Plane, Zap, IndianRupee, Leaf, Check, ArrowLeftRight, MapPin } from 'lucide-react';
 import { DestinationMap } from '../destinations/DestinationMap';
 import { computeMultiRoutes } from '../../lib/routeComparison';
+import { PlaceSearchInput, type PlaceOption } from '../ui/place-search-input';
 
 const ORIGIN_HUBS: Record<string, { name: string; lat: number; lng: number }> = {
   "delhi": { name: "Delhi NCR (Northern Hub)", lat: 28.6139, lng: 77.2090 },
@@ -30,10 +31,11 @@ export const EcoImpactTwin: React.FC<Props> = ({
   initialDestination,
   onTripSaved
 }) => {
-  const [selectedDestId, setSelectedDestId] = useState<number>(
-    initialDestination ? initialDestination.id : (destinations[0]?.id || 1)
+  const [selectedDestId, setSelectedDestId] = useState<number | null>(
+    initialDestination ? initialDestination.id : null
   );
-  const [originKey, setOriginKey] = useState<string>("delhi");
+  const [customDest, setCustomDest] = useState<{ name: string; lat: number; lng: number } | null>(null);
+  const [originPlace, setOriginPlace] = useState<{ name: string; lat: number; lng: number } | null>(null);
   const [baselineMode, setBaselineMode] = useState<string>("diesel_suv");
   const [occupancy, setOccupancy] = useState<number>(1);
   const [comparison, setComparison] = useState<ItineraryTwinComparison | null>(null);
@@ -47,32 +49,84 @@ export const EcoImpactTwin: React.FC<Props> = ({
   const [isRoadVerified, setIsRoadVerified] = useState<boolean>(false);
   const [activeRouteFilter, setActiveRouteFilter] = useState<'all' | 'fastest' | 'economical' | 'greenest'>('all');
 
-  const currentDest = destinations.find(d => d.id === selectedDestId) || destinations[0];
-  const currentOrigin = ORIGIN_HUBS[originKey] || ORIGIN_HUBS["delhi"];
+  const matchedDbDest = selectedDestId !== null ? destinations.find(d => d.id === selectedDestId) || null : null;
+  const currentDest = customDest
+    ? {
+        id: -1,
+        name: customDest.name,
+        slug: customDest.name.toLowerCase().replace(/\s+/g, '-'),
+        state: 'India',
+        region: 'Custom Route',
+        latitude: customDest.lat,
+        longitude: customDest.lng,
+        short_description: customDest.name,
+        primary_category: 'Custom',
+        estimated_entry_cost_inr: null,
+        accessibility_features: '',
+        is_accessible: true,
+        is_closed: false,
+        closure_reason: null,
+        image_url: null,
+        image_attribution: null,
+        verification_status: 'Live Geocoded',
+      }
+    : matchedDbDest;
+  const currentOrigin = originPlace;
+  const quickOrigins: PlaceOption[] = Object.values(ORIGIN_HUBS).map((h) => ({
+    name: h.name,
+    subtitle: 'India Transit Hub',
+    lat: h.lat,
+    lng: h.lng,
+    source: 'hub',
+  }));
+  const quickDests: PlaceOption[] = destinations.map((d) => ({
+    name: d.name,
+    subtitle: `${d.state} · ${d.primary_category}`,
+    lat: d.latitude,
+    lng: d.longitude,
+    source: 'destination',
+    destination_id: d.id,
+  }));
 
   useEffect(() => {
     if (initialDestination) {
+      setCustomDest(null);
       setSelectedDestId(initialDestination.id);
     }
   }, [initialDestination]);
 
   // Run Backend Eco-Twin Simulation
   useEffect(() => {
-    if (!selectedDestId) return;
+    if (!originPlace || (!customDest && selectedDestId === null)) {
+      setComparison(null);
+      return;
+    }
 
     let isMounted = true;
     async function runComparison() {
+      if (!originPlace) return;
       setLoading(true);
       setSavedSuccess(false);
       try {
-        const origin = ORIGIN_HUBS[originKey] || ORIGIN_HUBS["delhi"];
-        const res = await api.compareEcoTwin({
-          baseline_destination_id: selectedDestId,
-          baseline_mode: baselineMode,
-          baseline_occupancy: occupancy,
-          origin_lat: origin.lat,
-          origin_lng: origin.lng
-        });
+        const res = await api.compareEcoTwin(
+          customDest
+            ? {
+                custom_dest_name: customDest.name,
+                custom_dest_lat: customDest.lat,
+                custom_dest_lng: customDest.lng,
+                baseline_mode: baselineMode,
+                baseline_occupancy: occupancy,
+                origin_lat: originPlace.lat,
+                origin_lng: originPlace.lng,
+              }
+            : {
+                baseline_destination_id: selectedDestId ?? undefined,
+                baseline_mode: baselineMode,
+                baseline_occupancy: occupancy,
+                origin_lat: originPlace.lat,
+                origin_lng: originPlace.lng,
+              }
+        );
         if (isMounted) {
           setComparison(res);
           setLoading(false);
@@ -84,14 +138,19 @@ export const EcoImpactTwin: React.FC<Props> = ({
 
     runComparison();
     return () => { isMounted = false; };
-  }, [selectedDestId, originKey, baselineMode, occupancy]);
+  }, [selectedDestId, customDest, originPlace, baselineMode, occupancy]);
 
   // Fetch OpenRouteService Route Coordinates for Map
   useEffect(() => {
-    if (!currentDest || !currentOrigin) return;
+    if (!currentDest || !currentOrigin) {
+      setRouteCoords([]);
+      setRoadDistanceKm(0);
+      return;
+    }
 
     let isMounted = true;
     async function fetchSimulatorRoadRoute() {
+      if (!currentDest || !currentOrigin) return;
       try {
         const est = await api.estimateRoute({
           origin_name: currentOrigin.name,
@@ -115,7 +174,7 @@ export const EcoImpactTwin: React.FC<Props> = ({
 
     fetchSimulatorRoadRoute();
     return () => { isMounted = false; };
-  }, [selectedDestId, originKey, currentDest]);
+  }, [selectedDestId, originPlace, currentDest, currentOrigin]);
 
   // Compute Multi-Route Details (Fastest, Economical, Greenest)
   const multiRoutes = useMemo(() => {
@@ -146,7 +205,7 @@ export const EcoImpactTwin: React.FC<Props> = ({
   return (
     <div className="content-container" style={{ padding: '40px 24px 80px' }}>
       {/* Editorial Header */}
-      <div style={{ marginBottom: '36px' }}>
+      <div style={{ marginBottom: '28px' }}>
         <span className="eyebrow">Interactive Simulation Engine</span>
         <h1 style={{ fontSize: 'clamp(2rem, 3.5vw, 2.8rem)' }}>
           Eco-Twin <span className="italic-accent">Simulator</span>
@@ -156,95 +215,36 @@ export const EcoImpactTwin: React.FC<Props> = ({
         </p>
       </div>
 
-      {/* Two-Column Layout: Left Controls, Right Live Results with Map */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'minmax(320px, 400px) 1fr',
-        gap: '32px',
-        alignItems: 'start'
-      }}>
-        {/* Left Column: Form & Inputs */}
-        <div className="editorial-card" style={{ padding: '28px' }}>
-          <h3 style={{ fontSize: '1.15rem', marginBottom: '20px', paddingBottom: '12px', borderBottom: '1px solid var(--border-hairline)' }}>
-            Journey Parameters
-          </h3>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            {/* Departure Hub */}
-            <div className="field-input-group">
-              <label className="field-label">Departure Hub (Pan-India)</label>
-              <select
-                value={originKey}
-                onChange={(e) => setOriginKey(e.target.value)}
-                className="field-select"
+      {/* MakeMyTrip-Inspired Top Horizontal Search & Controls Card */}
+      <div
+        className="editorial-card"
+        style={{ padding: '22px 24px', marginBottom: '28px', overflow: 'visible', position: 'relative', zIndex: 50 }}
+      >
+        {/* Row 1: Mode Tabs & Occupancy / Priority */}
+        <div className="simulator-controls-row">
+          <div className="segmented-control" style={{ flexWrap: 'wrap' }}>
+            {[
+              { id: 'diesel_suv', label: 'Diesel SUV' },
+              { id: 'petrol_car', label: 'Petrol Car' },
+              { id: 'diesel_bus', label: 'Intercity Bus' },
+              { id: 'carpool_ev', label: 'Carpool EV' },
+            ].map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setBaselineMode(m.id)}
+                className={`segmented-btn ${baselineMode === m.id ? 'active' : ''}`}
               >
-                {Object.entries(ORIGIN_HUBS).map(([key, info]) => (
-                  <option key={key} value={key}>
-                    {info.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+                {m.label}
+              </button>
+            ))}
+          </div>
 
-            {/* Destination Selector */}
-            <div className="field-input-group">
-              <label className="field-label">Target Destination</label>
-              <select
-                value={selectedDestId}
-                onChange={(e) => setSelectedDestId(Number(e.target.value))}
-                className="field-select"
-              >
-                {destinations.map(d => (
-                  <option key={d.id} value={d.id}>
-                    {d.name} ({d.state} • {d.primary_category})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Segmented Mode Selector */}
-            <div className="field-input-group">
-              <label className="field-label">Baseline Transport Mode</label>
-              <div className="segmented-control" style={{ width: '100%', display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
-                <button
-                  type="button"
-                  onClick={() => setBaselineMode('diesel_suv')}
-                  className={`segmented-btn ${baselineMode === 'diesel_suv' ? 'active' : ''}`}
-                >
-                  Diesel SUV
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBaselineMode('petrol_car')}
-                  className={`segmented-btn ${baselineMode === 'petrol_car' ? 'active' : ''}`}
-                >
-                  Petrol Car
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBaselineMode('diesel_bus')}
-                  className={`segmented-btn ${baselineMode === 'diesel_bus' ? 'active' : ''}`}
-                >
-                  Intercity Bus
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBaselineMode('carpool_ev')}
-                  className={`segmented-btn ${baselineMode === 'carpool_ev' ? 'active' : ''}`}
-                >
-                  Carpool EV
-                </button>
-              </div>
-            </div>
-
-            {/* Occupancy Slider */}
-            <div className="field-input-group">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <label className="field-label" style={{ margin: 0 }}>Vehicle Occupancy</label>
-                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-primary)' }}>
-                  {occupancy} {occupancy === 1 ? 'Passenger' : 'Passengers'}
-                </span>
-              </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--color-ink-muted)' }}>
+                Passengers
+              </span>
               <input
                 type="range"
                 min="1"
@@ -252,62 +252,127 @@ export const EcoImpactTwin: React.FC<Props> = ({
                 value={occupancy}
                 onChange={(e) => setOccupancy(Number(e.target.value))}
                 className="field-slider"
-                style={{ marginTop: '8px' }}
+                style={{ width: '96px' }}
               />
-              <span style={{ fontSize: '0.74rem', color: 'var(--color-ink-subtle)', marginTop: '4px' }}>
-                Vehicle emissions are apportioned equally across passenger count (vkm factors).
+              <span style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--color-primary)', minWidth: '22px' }}>
+                {occupancy}
               </span>
             </div>
 
-            {/* Quick Route Priority Shortcut */}
-            <div style={{ paddingTop: '12px', borderTop: '1px solid var(--border-hairline)' }}>
-              <label className="field-label" style={{ marginBottom: '8px', display: 'block' }}>Map Route Priority</label>
-              <div className="segmented-control" style={{ width: '100%', display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
-                <button
-                  type="button"
-                  onClick={() => setActiveRouteFilter('fastest')}
-                  className={`segmented-btn ${activeRouteFilter === 'fastest' ? 'active' : ''}`}
-                  style={{ color: activeRouteFilter === 'fastest' ? '#0284C7' : undefined }}
-                >
-                  ⚡ Fastest
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveRouteFilter('economical')}
-                  className={`segmented-btn ${activeRouteFilter === 'economical' ? 'active' : ''}`}
-                  style={{ color: activeRouteFilter === 'economical' ? '#D97706' : undefined }}
-                >
-                  💰 Economical
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveRouteFilter('greenest')}
-                  className={`segmented-btn ${activeRouteFilter === 'greenest' ? 'active' : ''}`}
-                  style={{ color: activeRouteFilter === 'greenest' ? '#059669' : undefined }}
-                >
-                  🌱 Greenest
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveRouteFilter('all')}
-                  className={`segmented-btn ${activeRouteFilter === 'all' ? 'active' : ''}`}
-                >
-                  Show All 3
-                </button>
-              </div>
+            <div className="segmented-control">
+              <button
+                type="button"
+                onClick={() => setActiveRouteFilter('fastest')}
+                className={`segmented-btn ${activeRouteFilter === 'fastest' ? 'active' : ''}`}
+                style={{ color: activeRouteFilter === 'fastest' ? '#0284C7' : undefined }}
+              >
+                Fastest
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveRouteFilter('economical')}
+                className={`segmented-btn ${activeRouteFilter === 'economical' ? 'active' : ''}`}
+                style={{ color: activeRouteFilter === 'economical' ? '#D97706' : undefined }}
+              >
+                Economical
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveRouteFilter('greenest')}
+                className={`segmented-btn ${activeRouteFilter === 'greenest' ? 'active' : ''}`}
+                style={{ color: activeRouteFilter === 'greenest' ? '#059669' : undefined }}
+              >
+                Greenest
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveRouteFilter('all')}
+                className={`segmented-btn ${activeRouteFilter === 'all' ? 'active' : ''}`}
+              >
+                All 3
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Right Column: Live Results with Map & Route Comparison */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        {/* Row 2: Horizontal From <-> To Search Bar */}
+        <div className="simulator-search-grid" style={{ marginTop: '18px', paddingTop: '18px', borderTop: '1px solid var(--border-hairline)' }}>
+          <PlaceSearchInput
+            label="From"
+            value={originPlace?.name || ''}
+            placeholder="Select origin city or station"
+            quickPlaces={quickOrigins}
+            icon="origin"
+            onTextChange={(val) => {
+              if (!val.trim()) setOriginPlace(null);
+            }}
+            onSelect={(p) => setOriginPlace({ name: p.name, lat: p.lat, lng: p.lng })}
+          />
+
+          <button
+            type="button"
+            title="Swap From and To"
+            aria-label="Swap From and To"
+            className="btn-secondary"
+            style={{ width: '44px', height: '44px', padding: 0 }}
+            onClick={() => {
+              if (!currentOrigin || !currentDest) return;
+              const prevOrigin = currentOrigin;
+              setOriginPlace({ name: currentDest.name, lat: currentDest.latitude, lng: currentDest.longitude });
+              setCustomDest({ name: prevOrigin.name, lat: prevOrigin.lat, lng: prevOrigin.lng });
+              setSelectedDestId(null);
+            }}
+          >
+            <ArrowLeftRight size={15} strokeWidth={1.6} />
+          </button>
+
+          <PlaceSearchInput
+            label="To"
+            value={currentDest?.name || ''}
+            placeholder="Select destination or park (e.g. Ooty, Ziro, Goa)"
+            quickPlaces={quickDests}
+            icon="dest"
+            onTextChange={(val) => {
+              if (!val.trim()) {
+                setCustomDest(null);
+                setSelectedDestId(null);
+              }
+            }}
+            onSelect={(p) => {
+              if (p.destination_id) {
+                setCustomDest(null);
+                setSelectedDestId(p.destination_id);
+              } else {
+                setCustomDest({ name: p.name, lat: p.lat, lng: p.lng });
+              }
+            }}
+          />
+        </div>
+      </div>
+
+      {/* Prompt State when From or To is not yet chosen */}
+      {(!currentOrigin || !currentDest) ? (
+        <div className="editorial-card" style={{ padding: '48px 24px', textAlign: 'center' }}>
+          <div style={{ display: 'inline-flex', width: '44px', height: '44px', borderRadius: '12px', background: 'var(--color-primary-tint)', color: 'var(--color-primary)', alignItems: 'center', justifyContent: 'center', marginBottom: '12px' }}>
+            <MapPin size={20} strokeWidth={1.6} />
+          </div>
+          <h3 style={{ fontSize: '1.18rem', marginBottom: '6px' }}>Select your origin and destination</h3>
+          <p style={{ fontSize: '0.92rem', color: 'var(--color-ink-muted)', margin: '0 auto', maxWidth: '46ch' }}>
+            Choose a departure city in <b>From</b> and a destination in <b>To</b> above to compare Fastest, Economical, and Greenest routes with verified CO₂e savings.
+          </p>
+        </div>
+      ) : (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           {/* 1. Interactive Simulator Map showing Fastest, Economical, and Greenest routes */}
-          {currentDest && (
+          {currentDest && currentOrigin && (
             <div className="editorial-card" style={{ padding: '4px', overflow: 'hidden' }}>
               <DestinationMap
                 destinations={destinations}
                 selectedDestination={currentDest}
-                onSelectDestination={(d) => setSelectedDestId(d.id)}
+                onSelectDestination={(d) => {
+                  setCustomDest(null);
+                  setSelectedDestId(d.id);
+                }}
                 originName={currentOrigin.name}
                 originCoords={[currentOrigin.lat, currentOrigin.lng]}
                 destName={currentDest.name}
@@ -375,7 +440,7 @@ export const EcoImpactTwin: React.FC<Props> = ({
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.82rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ color: 'var(--color-ink-muted)' }}>Duration:</span>
-                      <b style={{ color: '#0284C7', fontSize: '0.92rem' }}>{multiRoutes.fastest.durationFormatted}</b>
+                      <b style={{ color: 'var(--color-ink)', fontSize: '0.92rem' }}>{multiRoutes.fastest.durationFormatted}</b>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ color: 'var(--color-ink-muted)' }}>Est. Fare:</span>
@@ -425,7 +490,7 @@ export const EcoImpactTwin: React.FC<Props> = ({
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.82rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ color: 'var(--color-ink-muted)' }}>Est. Fare:</span>
-                      <b style={{ color: '#D97706', fontSize: '0.92rem' }}>{multiRoutes.economical.costFormatted}</b>
+                      <b style={{ color: 'var(--color-caution)', fontSize: '0.92rem' }}>{multiRoutes.economical.costFormatted}</b>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ color: 'var(--color-ink-muted)' }}>Duration:</span>
@@ -475,7 +540,7 @@ export const EcoImpactTwin: React.FC<Props> = ({
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.82rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ color: 'var(--color-ink-muted)' }}>Emissions:</span>
-                      <b style={{ color: '#059669', fontSize: '0.92rem' }}>{multiRoutes.greenest.emissionsFormatted}</b>
+                      <b style={{ color: 'var(--color-primary)', fontSize: '0.92rem' }}>{multiRoutes.greenest.emissionsFormatted}</b>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ color: 'var(--color-ink-muted)' }}>Duration:</span>
@@ -499,7 +564,7 @@ export const EcoImpactTwin: React.FC<Props> = ({
           ) : comparison ? (
             <>
               {/* Comparative Stat Cards */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+              <div className="twin-pair-grid">
                 {/* Baseline Card */}
                 <div className="editorial-card" style={{ padding: '24px', borderLeft: '3px solid var(--color-caution)' }}>
                   <span className="eyebrow" style={{ color: 'var(--color-caution)' }}>Current Target</span>
@@ -686,8 +751,8 @@ export const EcoImpactTwin: React.FC<Props> = ({
               </div>
             </>
           ) : null}
-        </div>
       </div>
+      )}
     </div>
   );
 };

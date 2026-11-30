@@ -78,13 +78,8 @@ export const LoginPage: React.FC<Props> = ({
   };
 
   return (
-    <div className="content-container" style={{ padding: '64px 24px 96px', maxWidth: '1000px' }}>
-      <div className="editorial-card" style={{
-        display: 'grid',
-        gridTemplateColumns: 'minmax(300px, 1fr) 1.2fr',
-        overflow: 'hidden',
-        minHeight: '580px'
-      }}>
+    <div className="content-container" style={{ padding: '48px 20px 80px', maxWidth: '1000px' }}>
+      <div className="editorial-card login-split-grid">
         {/* Left Column: Evocative Indian Photography & Editorial Quote */}
         <div style={{
           position: 'relative',
@@ -110,16 +105,15 @@ export const LoginPage: React.FC<Props> = ({
 
           <div style={{ position: 'relative', zIndex: 2 }}>
             <span style={{
-              fontSize: '0.74rem',
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.1em',
+              fontSize: '0.78rem',
+              fontWeight: 500,
+              letterSpacing: '0.02em',
               color: '#8FB59A'
             }}>
-              FIELD JOURNAL • ECOROUTE AI
+              Field Journal · EcoRoute AI
             </span>
             <h2 style={{ fontSize: '1.8rem', color: '#FFFFFF', marginTop: '8px' }}>
-              To travel lighter is to notice <span className="italic-accent">more.</span>
+              To travel lighter is to notice <span className="italic-accent" style={{ color: '#8FB59A' }}>more</span>
             </h2>
           </div>
 

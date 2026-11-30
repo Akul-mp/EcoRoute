@@ -10,6 +10,11 @@ const API_BASE = (import.meta as any).env?.VITE_API_BASE_URL || (
     : '/api/v1'
 );
 
+function authHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('ecoroute_token') : null;
+  return token ? { ...extra, Authorization: `Bearer ${token}` } : extra;
+}
+
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let errMsg = `API error: ${res.statusText}`;
@@ -30,11 +35,24 @@ export const api = {
 
   async getDestinations(category?: string, query?: string, accessibleOnly?: boolean): Promise<DestinationSummary[]> {
     const params = new URLSearchParams();
+    params.append('limit', '50');
     if (category) params.append('category', category);
     if (query) params.append('query', query);
     if (accessibleOnly) params.append('accessible_only', 'true');
     const res = await fetch(`${API_BASE}/destinations?${params.toString()}`);
     return handleResponse<DestinationSummary[]>(res);
+  },
+
+  async searchPlaces(q: string): Promise<Array<{
+    name: string;
+    subtitle: string;
+    lat: number;
+    lng: number;
+    source: 'hub' | 'destination' | 'osm';
+    destination_id: number | null;
+  }>> {
+    const res = await fetch(`${API_BASE}/destinations/places/search?q=${encodeURIComponent(q)}`);
+    return handleResponse(res);
   },
 
   async getDestination(id: number): Promise<DestinationDetail> {
@@ -71,7 +89,10 @@ export const api = {
   },
 
   async compareEcoTwin(req: {
-    baseline_destination_id: number;
+    baseline_destination_id?: number;
+    custom_dest_name?: string;
+    custom_dest_lat?: number;
+    custom_dest_lng?: number;
     baseline_mode: string;
     baseline_occupancy: number;
     origin_lat?: number;
@@ -119,7 +140,9 @@ export const api = {
   },
 
   async getImpactActions(): Promise<ImpactAction[]> {
-    const res = await fetch(`${API_BASE}/impact/actions`);
+    const res = await fetch(`${API_BASE}/impact/actions`, {
+      headers: authHeaders()
+    });
     return handleResponse<ImpactAction[]>(res);
   },
 
@@ -132,7 +155,7 @@ export const api = {
   }): Promise<ImpactAction> {
     const res = await fetch(`${API_BASE}/impact/actions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(action)
     });
     return handleResponse<ImpactAction>(res);
@@ -140,20 +163,23 @@ export const api = {
 
   async generatePartnerToken(partnerId: string, actionType: string): Promise<any> {
     const res = await fetch(`${API_BASE}/impact/token/generate?partner_id=${encodeURIComponent(partnerId)}&action_type=${encodeURIComponent(actionType)}`, {
-      method: 'POST'
+      method: 'POST',
+      headers: authHeaders()
     });
     return handleResponse<any>(res);
   },
 
   async getSavedTrips(): Promise<SavedTrip[]> {
-    const res = await fetch(`${API_BASE}/trips`);
+    const res = await fetch(`${API_BASE}/trips`, {
+      headers: authHeaders()
+    });
     return handleResponse<SavedTrip[]>(res);
   },
 
   async saveTrip(trip: { title: string; trip_data_json: any; notes?: string }): Promise<SavedTrip> {
     const res = await fetch(`${API_BASE}/trips`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(trip)
     });
     return handleResponse<SavedTrip>(res);
@@ -161,7 +187,8 @@ export const api = {
 
   async deleteTrip(tripId: number): Promise<void> {
     const res = await fetch(`${API_BASE}/trips/${tripId}`, {
-      method: 'DELETE'
+      method: 'DELETE',
+      headers: authHeaders()
     });
     if (!res.ok) throw new Error('Failed to delete trip');
   },
@@ -169,7 +196,7 @@ export const api = {
   async submitFeedback(data: { destination_id: number; rating: number; comment?: string; crowd_observation_level?: string }): Promise<any> {
     const res = await fetch(`${API_BASE}/feedback`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(data)
     });
     return handleResponse<any>(res);

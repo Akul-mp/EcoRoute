@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import type { DestinationSummary } from './types';
 import { api } from './lib/api';
 import { DestinationCard } from './components/destinations/DestinationCard';
@@ -12,10 +12,15 @@ import { MethodologyPage } from './components/methodology/MethodologyPage';
 import { AICopilotModal } from './components/copilot/AICopilotModal';
 import { AuthModal } from './components/auth/AuthModal';
 import { LoginPage } from './components/auth/LoginPage';
+import { EcoRouteMark } from './components/ui/brand-mark';
+import { Hero3DStage } from './components/ui/hero-3d-stage';
+import { NearbyWalk } from './components/ui/nearby-walk-menu';
+import { PlaceSearchInput, type PlaceOption } from './components/ui/place-search-input';
+import { useScrollReveal } from './lib/useScrollReveal';
 import {
   Compass, Map, Award, Search,
-  ArrowRight, MapPin, LogIn, Sun, Moon, Train, Car,
-  User, ChevronRight
+  ArrowRight, ArrowLeftRight, LogIn, Sun, Moon, Train, Car,
+  User
 } from 'lucide-react';
 
 // Authentic Indian Destination Photography Slideshow (100vh Hero)
@@ -82,7 +87,11 @@ export function App() {
   const [filteredCategory, setFilteredCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [accessibleOnly, setAccessibleOnly] = useState<boolean>(false);
-  const [departureHubKey, setDepartureHubKey] = useState<string>('bengaluru');
+  const [originPlace, setOriginPlace] = useState<{ name: string; lat: number; lng: number }>({
+    name: DEPARTURE_HUBS['bengaluru'].name,
+    lat: DEPARTURE_HUBS['bengaluru'].lat,
+    lng: DEPARTURE_HUBS['bengaluru'].lng,
+  });
   const [selectedDestination, setSelectedDestination] = useState<DestinationSummary | null>(null);
   const [plannerDestination, setPlannerDestination] = useState<DestinationSummary | null>(null);
   const [inspectModalDest, setInspectModalDest] = useState<DestinationSummary | null>(null);
@@ -120,6 +129,8 @@ export function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [activeTab]);
+
+  useScrollReveal(activeTab);
 
   const navigateTo = (tab: 'home' | 'explore' | 'planner' | 'saved' | 'passport' | 'directory' | 'methodology' | 'login') => {
     setActiveTab(tab);
@@ -180,16 +191,15 @@ export function App() {
   useEffect(() => {
     const currentDest = selectedDestination;
     if (!currentDest) return;
-    const hub = DEPARTURE_HUBS[departureHubKey] || DEPARTURE_HUBS["delhi"];
 
     async function fetchLiveRoute() {
       if (!currentDest) return;
       try {
         const est = await api.estimateRoute({
-          origin_name: hub.name,
+          origin_name: originPlace.name,
           dest_name: currentDest.name,
-          origin_lat: hub.lat,
-          origin_lng: hub.lng,
+          origin_lat: originPlace.lat,
+          origin_lng: originPlace.lng,
           dest_lat: currentDest.latitude,
           dest_lng: currentDest.longitude,
           mode: 'petrol_car',
@@ -207,12 +217,7 @@ export function App() {
     }
 
     fetchLiveRoute();
-  }, [selectedDestination, departureHubKey]);
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    loadDestinations();
-  };
+  }, [selectedDestination, originPlace]);
 
   const handlePlanTrip = (dest: DestinationSummary) => {
     setPlannerDestination(dest);
@@ -225,17 +230,45 @@ export function App() {
     setIsCopilotOpen(true);
   };
 
+  const isInZone = (stateRaw: string, zone: string) => {
+    const state = stateRaw.toLowerCase();
+    if (zone === 'north') return ['uttarakhand', 'himachal pradesh', 'ladakh', 'jammu & kashmir'].includes(state);
+    if (zone === 'south') return ['karnataka', 'kerala', 'tamil nadu', 'goa', 'andhra pradesh'].includes(state);
+    if (zone === 'central') return ['madhya pradesh', 'rajasthan', 'maharashtra', 'gujarat'].includes(state);
+    if (zone === 'east') return ['assam', 'meghalaya', 'west bengal', 'sikkim', 'arunachal pradesh', 'odisha'].includes(state);
+    return true;
+  };
+
   const displayedDestinations = destinations.filter(d => {
-    if (selectedZone === 'all') return true;
-    const state = d.state.toLowerCase();
-    if (selectedZone === 'north') return ['uttarakhand', 'himachal pradesh', 'ladakh', 'jammu & kashmir'].includes(state);
-    if (selectedZone === 'south') return ['karnataka', 'kerala', 'tamil nadu', 'goa', 'andhra pradesh'].includes(state);
-    if (selectedZone === 'central') return ['madhya pradesh', 'rajasthan', 'maharashtra', 'gujarat'].includes(state);
-    if (selectedZone === 'east') return ['assam', 'meghalaya', 'west bengal', 'sikkim', 'arunachal pradesh'].includes(state);
+    if (selectedZone !== 'all' && !isInZone(d.state, selectedZone)) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      return (
+        d.name.toLowerCase().includes(q) ||
+        d.state.toLowerCase().includes(q) ||
+        d.region.toLowerCase().includes(q) ||
+        d.primary_category.toLowerCase().includes(q)
+      );
+    }
     return true;
   });
 
-  const currentHub = DEPARTURE_HUBS[departureHubKey] || DEPARTURE_HUBS["delhi"];
+  const currentHub = originPlace;
+  const quickHubOptions: PlaceOption[] = Object.values(DEPARTURE_HUBS).map((h) => ({
+    name: h.name,
+    subtitle: 'India Transit Hub',
+    lat: h.lat,
+    lng: h.lng,
+    source: 'hub',
+  }));
+  const quickDestOptions: PlaceOption[] = destinations.map((d) => ({
+    name: d.name,
+    subtitle: `${d.state} · ${d.primary_category}`,
+    lat: d.latitude,
+    lng: d.longitude,
+    source: 'destination',
+    destination_id: d.id,
+  }));
 
   return (
     <div className="app-shell">
@@ -248,18 +281,7 @@ export function App() {
             onClick={(e) => { e.preventDefault(); navigateTo('home'); }}
             className="nav-brand"
           >
-            <svg
-              className="nav-brand-leaf"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
-              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
-            </svg>
+            <EcoRouteMark className="nav-brand-leaf" size={24} />
             <span>EcoRoute</span>
           </a>
 
@@ -435,103 +457,28 @@ export function App() {
             ========================================================================= */}
         {activeTab === 'home' && (
           <div>
-            {/* HERO: Fullscreen 100vh with Photo Slideshow, Soft Scrim, Ken Burns */}
-            <section className="hero-editorial">
-              <div className="hero-background-wrap">
-                {HERO_SLIDES.map((slide, idx) => (
-                  <div
-                    key={slide.id}
-                    className={`hero-slide-image ${idx === currentSlideIndex ? 'active' : ''}`}
-                    style={{ backgroundImage: `url('${slide.imageUrl}')` }}
-                    aria-label={slide.alt}
-                  />
-                ))}
-              </div>
+            {/* HERO: 3D Depth Stage with Pointer Tilt, Scroll Parallax & Word-by-Word Rise */}
+            <Hero3DStage
+              slides={HERO_SLIDES}
+              currentSlideIndex={currentSlideIndex}
+              onSelectSlide={setCurrentSlideIndex}
+              onPlanTrip={() => {
+                setActiveTab('planner');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onScrollToIntro={() => {
+                const el = document.getElementById('editorial-intro');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }}
+            />
 
-              {/* Soft Dark Scrim for Legibility */}
-              <div className="hero-scrim" />
-
-              {/* Hero Left-Aligned Content & Bottom Bar */}
-              <div className="hero-content">
-                <div className="hero-text-block">
-                  <span className="hero-eyebrow">
-                    LOW-CARBON TRAVEL, ACROSS INDIA
-                  </span>
-
-                  <h1 className="hero-headline">
-                    Travel India <span className="emphasis">lighter.</span>
-                  </h1>
-
-                  <p className="hero-subhead">
-                    Journeys planned around empirical rail lines, protected forest buffers, and verified emission factors.
-                  </p>
-
-                  <div className="hero-cta-group">
-                    <button
-                      onClick={() => {
-                        setActiveTab('planner');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      className="btn-primary"
-                      style={{ height: '48px', padding: '0 24px', fontSize: '0.96rem' }}
-                    >
-                      <span>Plan my trip</span>
-                      <ArrowRight size={16} strokeWidth={1.5} />
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        const el = document.getElementById('editorial-intro');
-                        if (el) el.scrollIntoView({ behavior: 'smooth' });
-                      }}
-                      className="btn-tertiary"
-                      style={{ color: '#FAF7F2', fontSize: '0.94rem' }}
-                    >
-                      <span>How it works</span>
-                      <ChevronRight size={16} strokeWidth={1.5} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Bottom Bar: Location Caption, Scroll Cue, Slide Indicators */}
-                <div className="hero-bottom-bar">
-                  <div className="hero-caption-pill">
-                    <MapPin size={15} strokeWidth={1.5} color="#8FB59A" />
-                    <span>{HERO_SLIDES[currentSlideIndex].location}</span>
-                  </div>
-
-                  <div
-                    className="hero-scroll-cue"
-                    onClick={() => {
-                      const el = document.getElementById('editorial-intro');
-                      if (el) el.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                  >
-                    <span>Scroll</span>
-                    <div className="scroll-cue-line" />
-                  </div>
-
-                  <div className="hero-dots-row">
-                    {HERO_SLIDES.map((_, sIdx) => (
-                      <button
-                        key={sIdx}
-                        onClick={() => setCurrentSlideIndex(sIdx)}
-                        className={`hero-dot-pill ${sIdx === currentSlideIndex ? 'active' : ''}`}
-                        title={`Slide ${sIdx + 1}`}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* 1. INTRO: Centered Statement in Large Serif Type */}
+            {/* 1. INTRO: Centered Statement */}
             <section id="editorial-intro" className="editorial-section">
               <div className="content-container">
-                <div style={{ maxWidth: '820px', margin: '0 auto', textAlign: 'center' }}>
+                <div data-reveal="" style={{ maxWidth: '820px', margin: '0 auto', textAlign: 'center' }}>
                   <span className="eyebrow">A Considered Approach</span>
                   <h2 style={{ fontSize: 'clamp(2.2rem, 4vw, 3.2rem)', margin: '16px 0 20px', lineHeight: 1.2 }}>
-                    Every journey has a footprint. We make it <span className="italic-accent">visible.</span>
+                    Every journey has a footprint - we make it <span className="italic-accent">visible</span>
                   </h2>
                   <p style={{ fontSize: '1.1rem', lineHeight: 1.7, margin: '0 auto', maxWidth: '62ch' }}>
                     India's rail network is one of the world's most extensive electrified transit systems. By pairing empirical highway geometries with verified Central Electricity Authority grid factors, EcoRoute provides transparent carbon accounting for conscious travellers.
@@ -540,11 +487,26 @@ export function App() {
               </div>
             </section>
 
+            {/* 1B. INTERACTIVE SCROLL-ANIMATED CORRIDOR WALK */}
+            <NearbyWalk
+              key={theme}
+              origin="EcoRoute"
+              hint="Plan anywhere using EcoRoute"
+              defaultTheme={theme === 'dark' ? 'night' : 'classic'}
+              places={[
+                { id: 'botanical', name: 'Monuments', km: 1.2, walkMinutes: 15 },
+                { id: 'rail', name: 'Museums', km: 2.4, walkMinutes: 28 },
+                { id: 'checkpost', name: 'Temples', km: 3.1, walkMinutes: 36 },
+                { id: 'homestay', name: 'Homestays', km: 4.0, walkMinutes: 48 },
+                { id: 'ridge', name: 'Scenery', km: 5.2, walkMinutes: 60 },
+              ]}
+            />
+
             {/* 2. FEATURES: 3 Alternating Editorial Feature Blocks (Photo on one side, text on the other) */}
             <section className="editorial-section" style={{ backgroundColor: 'var(--bg-surface-warm)' }}>
               <div className="content-container">
                 {/* Feature 1: Eco-Twin Simulator (Photo Left, Text Right) */}
-                <div className="feature-alternating-row">
+                <div className="feature-alternating-row" data-reveal="">
                   <div className="feature-alternating-photo">
                     <img
                       src="https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?auto=format&fit=crop&w=1000&q=80"
@@ -553,7 +515,7 @@ export function App() {
                     />
                   </div>
                   <div className="feature-alternating-content">
-                    <span className="eyebrow">SIMULATION ENGINE</span>
+                    <span className="eyebrow">Simulation Engine</span>
                     <h2 style={{ fontSize: 'clamp(1.8rem, 3vw, 2.4rem)' }}>
                       Compare train, bus and flight <span className="italic-accent">emissions</span>
                     </h2>
@@ -579,9 +541,9 @@ export function App() {
                 </div>
 
                 {/* Feature 2: Impact Passport (Text Left, Photo Right) */}
-                <div className="feature-alternating-row">
+                <div className="feature-alternating-row" data-reveal="">
                   <div className="feature-alternating-content">
-                    <span className="eyebrow">PARTICIPATION LEDGER</span>
+                    <span className="eyebrow">Participation Ledger</span>
                     <h2 style={{ fontSize: 'clamp(1.8rem, 3vw, 2.4rem)' }}>
                       A verified record of responsible <span className="italic-accent">travel choices</span>
                     </h2>
@@ -614,7 +576,7 @@ export function App() {
                 </div>
 
                 {/* Feature 3: Local Directory (Photo Left, Text Right) */}
-                <div className="feature-alternating-row">
+                <div className="feature-alternating-row" data-reveal="">
                   <div className="feature-alternating-photo">
                     <img
                       src="https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1000&q=80"
@@ -623,7 +585,7 @@ export function App() {
                     />
                   </div>
                   <div className="feature-alternating-content">
-                    <span className="eyebrow">GRASSROOTS ECONOMY</span>
+                    <span className="eyebrow">Grassroots Economy</span>
                     <h2 style={{ fontSize: 'clamp(1.8rem, 3vw, 2.4rem)' }}>
                       Verified local stays and <span className="italic-accent">cafés</span>
                     </h2>
@@ -823,17 +785,12 @@ export function App() {
             {/* 4. TRUST: Two-Column Block "Honest numbers, no greenwashing" */}
             <section className="editorial-section" style={{ backgroundColor: 'var(--bg-surface-warm)' }}>
               <div className="content-container">
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'minmax(300px, 480px) 1fr',
-                  gap: '64px',
-                  alignItems: 'start'
-                }}>
+                <div className="home-twin-teaser-grid">
                   <div>
                     <span className="eyebrow">Scientific Rigor</span>
                     <h2 style={{ fontSize: 'clamp(2rem, 3.5vw, 2.8rem)', marginBottom: '16px' }}>
                       Honest numbers, <br />
-                      <span className="italic-accent">no greenwashing.</span>
+                      <span className="italic-accent">no greenwashing</span>
                     </h2>
                     <p style={{ fontSize: '1.02rem', lineHeight: 1.65, marginBottom: '24px' }}>
                       We do not invent statistics, fabricate traveler counts, or sell paper carbon offsets. Every transit estimate is reproducible from public grid data and highway graphs.
@@ -892,7 +849,7 @@ export function App() {
                   A REFINED TRAVEL COMPANION
                 </span>
                 <h2 style={{ fontSize: 'clamp(2.4rem, 4.5vw, 3.4rem)', color: '#FFFFFF', lineHeight: 1.15 }}>
-                  Your next trip, <span className="italic-accent" style={{ color: '#8FB59A' }}>a little lighter.</span>
+                  Your next trip, <span className="italic-accent" style={{ color: '#8FB59A' }}>a little lighter</span>
                 </h2>
                 <p style={{ color: '#E4DDD0', fontSize: '1.05rem', lineHeight: 1.65 }}>
                   Plan low-carbon itineraries across the Indian subcontinent around electric rail corridors, protected sanctuaries, and verified local stays.
@@ -925,48 +882,86 @@ export function App() {
                 Explore India's <span className="italic-accent">Eco-Destinations</span>
               </h1>
               <p style={{ marginTop: '8px', fontSize: '1.05rem' }}>
-                Filter 20 verified eco-destinations across the subcontinent by terrain, region, and accessibility. Examine highway distances and protected wildlife corridor buffers.
+                Search any Indian city or explore {destinations.length} verified eco-destinations. Compare Fastest, Economical, and Greenest routes live.
               </p>
             </div>
 
-            {/* Filter Bar */}
-            <div className="editorial-card" style={{ padding: '20px 24px', marginBottom: '32px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', alignItems: 'end' }}>
-                {/* Departure Hub Picker */}
-                <div className="field-input-group">
-                  <label className="field-label">Departure Hub (Pan-India)</label>
-                  <select
-                    value={departureHubKey}
-                    onChange={(e) => setDepartureHubKey(e.target.value)}
-                    className="field-select"
-                  >
-                    {Object.entries(DEPARTURE_HUBS).map(([k, hub]) => (
-                      <option key={k} value={k}>
-                        {hub.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+            {/* Google Maps / MakeMyTrip Style From -> To Search Bar */}
+            <div
+              className="editorial-card"
+              style={{ padding: '20px 24px', marginBottom: '32px', overflow: 'visible', position: 'relative', zIndex: 50 }}
+            >
+              <div className="route-search-bar">
+                <PlaceSearchInput
+                  label="From (Origin City or Station)"
+                  value={originPlace.name}
+                  placeholder="Search origin city (e.g. Pune, Jaipur, Kochi)"
+                  quickPlaces={quickHubOptions}
+                  icon="origin"
+                  onSelect={(p) => setOriginPlace({ name: p.name, lat: p.lat, lng: p.lng })}
+                />
 
-                {/* Search Form */}
-                <form onSubmit={handleSearchSubmit} className="field-input-group">
-                  <label className="field-label">Search by Name or Keyword</label>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <input
-                      type="text"
-                      placeholder="e.g. Ooty, Corbett, Kaas, Munnar..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="field-input"
-                    />
-                    <button type="submit" className="btn-secondary" style={{ padding: '0 16px' }}>
-                      <Search size={15} strokeWidth={1.5} />
-                    </button>
-                  </div>
-                </form>
+                <button
+                  type="button"
+                  title="Swap origin and destination"
+                  aria-label="Swap origin and destination"
+                  className="btn-secondary"
+                  style={{ width: '44px', padding: 0, height: '44px' }}
+                  onClick={() => {
+                    if (!selectedDestination) return;
+                    const prevOrigin = originPlace;
+                    setOriginPlace({
+                      name: selectedDestination.name,
+                      lat: selectedDestination.latitude,
+                      lng: selectedDestination.longitude,
+                    });
+                    setSearchQuery(prevOrigin.name);
+                  }}
+                >
+                  <ArrowLeftRight size={15} strokeWidth={1.6} />
+                </button>
+
+                <PlaceSearchInput
+                  label="To (Search Any Place or Destination)"
+                  value={searchQuery}
+                  placeholder="e.g. Ooty, Ziro, Alleppey, Udaipur..."
+                  quickPlaces={quickDestOptions}
+                  icon="dest"
+                  onTextChange={(val) => setSearchQuery(val)}
+                  onSelect={(p) => {
+                    if (p.destination_id) {
+                      const matched = destinations.find((d) => d.id === p.destination_id);
+                      if (matched) {
+                        setSelectedDestination(matched);
+                        setSearchQuery('');
+                        return;
+                      }
+                    }
+                    setSearchQuery(p.name);
+                    setSelectedDestination({
+                      id: -1,
+                      name: p.name,
+                      slug: 'custom-place',
+                      state: 'India',
+                      region: p.subtitle,
+                      latitude: p.lat,
+                      longitude: p.lng,
+                      short_description: `Custom route point: ${p.subtitle}`,
+                      primary_category: 'Custom Route',
+                      estimated_entry_cost_inr: null,
+                      accessibility_features: 'Standard transit access',
+                      is_accessible: true,
+                      is_closed: false,
+                      closure_reason: null,
+                      image_url: null,
+                      image_attribution: null,
+                      verification_status: 'Live Map Geocoded',
+                    });
+                  }}
+                />
 
                 {/* Wheelchair / Gentle Gradient Switch */}
-                <div style={{ display: 'flex', alignItems: 'center', height: '44px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', height: '44px', paddingLeft: '6px' }}>
                   <label
                     className="field-switch-wrap"
                     onClick={() => setAccessibleOnly(!accessibleOnly)}
@@ -975,7 +970,7 @@ export function App() {
                       <div className="field-switch-thumb" />
                     </div>
                     <span style={{ fontSize: '0.84rem', fontWeight: 500, color: 'var(--color-ink)' }}>
-                      Gentle Gradient / Accessible
+                      Accessible
                     </span>
                   </label>
                 </div>
@@ -988,11 +983,11 @@ export function App() {
                 </label>
                 <div className="segmented-control" style={{ overflowX: 'auto', width: '100%' }}>
                   {[
-                    { id: 'all', label: 'All India (20)' },
-                    { id: 'north', label: 'Himalayas & North (5)' },
-                    { id: 'south', label: 'Western Ghats & South (8)' },
-                    { id: 'central', label: 'Central Corridors (4)' },
-                    { id: 'east', label: 'East & Delta (3)' }
+                    { id: 'all', label: `All India (${destinations.length})` },
+                    { id: 'north', label: `Himalayas & North (${destinations.filter(d => isInZone(d.state, 'north')).length})` },
+                    { id: 'south', label: `Western Ghats & South (${destinations.filter(d => isInZone(d.state, 'south')).length})` },
+                    { id: 'central', label: `Central Corridors (${destinations.filter(d => isInZone(d.state, 'central')).length})` },
+                    { id: 'east', label: `East & Delta (${destinations.filter(d => isInZone(d.state, 'east')).length})` }
                   ].map(zone => (
                     <button
                       key={zone.id}
@@ -1032,12 +1027,7 @@ export function App() {
             </div>
 
             {/* Split View: Left Destination Cards Grid, Right Interactive Sticky Map */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: '1.2fr 1fr',
-              gap: '32px',
-              alignItems: 'start'
-            }}>
+            <div className="explore-split-grid">
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                   <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--color-ink)' }}>

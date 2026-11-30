@@ -113,6 +113,94 @@ TWIN_PAIRINGS = {
         "crowd_dispersal_benefit": "Bypasses heavy commercial tourist bus congestion in central Ooty and Doddabetta junction.",
         "environmental_reason": "Protects Longwood Shola, the last undisturbed primary rainforest pocket in the Nilgiris, and supports Kota tribal artisans.",
         "activity_similarity": "Misty tea estate ridges, Catherine Falls panorama, and serene shola birding walks."
+    },
+    "hampi-heritage": {
+        "twin_name": "Anegundi Heritage Village & Sanapur Electric Loop",
+        "twin_slug": "anegundi-heritage-loop",
+        "twin_category": "Cultural Heritage & Riverine",
+        "twin_lat": 15.3510,
+        "twin_lng": 76.4910,
+        "recommended_mode": "electric_rail",
+        "crowd_dispersal_benefit": "Reduces motorised auto congestion around Virupaksha Bazaar while supporting Anegundi women's banana-fibre craft guilds.",
+        "environmental_reason": "Promotes bicycle and electric buggy mobility across the boulder heritage landscape.",
+        "activity_similarity": "Vijayanagara stone ruins, Tungabhadra coracle crossings, and sunrise boulder viewpoints."
+    },
+    "coorg-madikeri": {
+        "twin_name": "Somwarpet Shade-Coffee & Pushpagiri Buffer",
+        "twin_slug": "somwarpet-coffee-buffer",
+        "twin_category": "Nature & Agroforestry",
+        "twin_lat": 12.5960,
+        "twin_lng": 75.8490,
+        "recommended_mode": "electric_bus",
+        "crowd_dispersal_benefit": "Relieves weekend traffic bottlenecks in Madikeri town and Abbey Falls.",
+        "environmental_reason": "Supports bird-friendly shade-grown coffee estates that act as wildlife corridors.",
+        "activity_similarity": "Misty coffee trails, waterfall hikes, and Kodava farm-to-table homestays."
+    },
+    "wayanad-hills": {
+        "twin_name": "Thirunelli Bamboo Guild & Kabini Headwaters",
+        "twin_slug": "thirunelli-bamboo-guild",
+        "twin_category": "Nature & Tribal Heritage",
+        "twin_lat": 11.9110,
+        "twin_lng": 75.9970,
+        "recommended_mode": "electric_bus",
+        "crowd_dispersal_benefit": "Eases trekking permit pressure on Chembra Peak while respecting night forest curfews.",
+        "environmental_reason": "Channels stays into indigenous community homestays along regenerative bamboo groves.",
+        "activity_similarity": "Cloud-forest walks, ancient stream temples, and spice agroforestry."
+    },
+    "alleppey-backwaters": {
+        "twin_name": "Munroe Island Mangrove & Solar Canoe Sanctuary",
+        "twin_slug": "munroe-island-mangrove",
+        "twin_category": "Nature & Wetland",
+        "twin_lat": 8.9940,
+        "twin_lng": 76.6140,
+        "recommended_mode": "electric_rail",
+        "crowd_dispersal_benefit": "Avoids diesel houseboat crowding in Alleppey finishing point canals.",
+        "environmental_reason": "Zero-wake non-motorized canoes protect mangrove roots and estuarine fish nurseries.",
+        "activity_similarity": "Tranquil backwater canals, coir-weaving villages, and migratory birding."
+    },
+    "valley-of-flowers": {
+        "twin_name": "Chopta Tungnath & Mandal Eco-Corridor",
+        "twin_slug": "chopta-mandal-corridor",
+        "twin_category": "Trekking & Alpine",
+        "twin_lat": 30.4890,
+        "twin_lng": 79.2170,
+        "recommended_mode": "electric_rail",
+        "crowd_dispersal_benefit": "Spreads seasonal monsoon trekking load away from the Ghangaria bottleneck.",
+        "environmental_reason": "Protects fragile alpine meadows with community-run plastic-free basecamps.",
+        "activity_similarity": "High-altitude Himalayan rhododendron forests, alpine meadows, and birding."
+    },
+    "kanha-tiger-reserve": {
+        "twin_name": "Pachmarhi Biosphere & Satpura Walking Reserve",
+        "twin_slug": "pachmarhi-satpura",
+        "twin_category": "Nature & Wildlife",
+        "twin_lat": 22.4674,
+        "twin_lng": 78.4346,
+        "recommended_mode": "electric_rail",
+        "crowd_dispersal_benefit": "Shifts visitors from diesel-heavy core safari queues to Satpura's non-motorized walking and canoe trails.",
+        "environmental_reason": "Dramatically lowers safari vehicle fuel burn per visitor.",
+        "activity_similarity": "Sal forest wildlife tracking, river birding, and sandstone canyon hikes."
+    },
+    "kaziranga-grasslands": {
+        "twin_name": "Manas Community Biosphere & River Sanctuary",
+        "twin_slug": "manas-community-biosphere",
+        "twin_category": "Wildlife & Conservation",
+        "twin_lat": 26.6590,
+        "twin_lng": 91.0010,
+        "recommended_mode": "electric_rail",
+        "crowd_dispersal_benefit": "Reduces highway traffic along Kaziranga's NH-715 animal crossing corridor.",
+        "environmental_reason": "Directly funds local Bodo community conservation volunteers in Manas.",
+        "activity_similarity": "Alluvial grassland safaris, golden langur habitats, and riverine birding."
+    },
+    "sundarbans-mangroves": {
+        "twin_name": "Chilika Lake & Mangalajodi Community Marsh",
+        "twin_slug": "chilika-mangalajodi",
+        "twin_category": "Wildlife & Wetland",
+        "twin_lat": 19.9142,
+        "twin_lng": 85.4258,
+        "recommended_mode": "electric_rail",
+        "crowd_dispersal_benefit": "Relieves diesel launch traffic in Sundarbans tidal creeks.",
+        "environmental_reason": "Uses silent hand-poled wooden boats guided by former-poacher conservationists.",
+        "activity_similarity": "Wetland birding, estuarine biodiversity, and community-led boat excursions."
     }
 }
 

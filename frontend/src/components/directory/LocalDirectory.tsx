@@ -28,10 +28,42 @@ export const LocalDirectory: React.FC = () => {
     return () => { isMounted = false; };
   }, [selectedCategory, verifiedOnly]);
 
+  const DEFAULT_FALLBACK_IMG =
+    "https://images.unsplash.com/photo-1511497584788-87676104235f?auto=format&fit=crop&w=800&q=80";
+
   const categoryImages: Record<string, string> = {
-    homestay: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
-    local_guide: "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=800&q=80",
-    water_refill: "https://images.unsplash.com/photo-1548839140-29a749e1bc4e?auto=format&fit=crop&w=800&q=80"
+    homestay: "https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?auto=format&fit=crop&w=800&q=80",
+    local_guide: "https://images.unsplash.com/photo-1575550959106-5a7defe28b56?auto=format&fit=crop&w=800&q=80",
+    water_refill: "https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&fit=crop&w=800&q=80",
+  };
+
+  const getBusinessImage = (biz: LocalBusiness): string => {
+    const key = `${biz.name} ${biz.address}`.toLowerCase();
+    if (key.includes("kudremukh") || key.includes("coffee")) {
+      return "https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?auto=format&fit=crop&w=800&q=80";
+    }
+    if (key.includes("kabini") || key.includes("kuruba")) {
+      return "https://images.unsplash.com/photo-1575550959106-5a7defe28b56?auto=format&fit=crop&w=800&q=80";
+    }
+    if (key.includes("hampi")) {
+      return "https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&fit=crop&w=800&q=80";
+    }
+    if (key.includes("agumbe") || key.includes("rainforest")) {
+      return "https://images.unsplash.com/photo-1511497584788-87676104235f?auto=format&fit=crop&w=800&q=80";
+    }
+    if (key.includes("corbett") || key.includes("kumaoni")) {
+      return "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80";
+    }
+    if (key.includes("spiti") || key.includes("ecosphere")) {
+      return "https://images.unsplash.com/photo-1588714477688-cf28a50e94f7?auto=format&fit=crop&w=800&q=80";
+    }
+    if (key.includes("mawlynnong") || key.includes("khasi") || key.includes("bamboo")) {
+      return "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=800&q=80";
+    }
+    if (key.includes("periyar") || key.includes("sundarbans") || key.includes("mangrove")) {
+      return "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=800&q=80";
+    }
+    return categoryImages[biz.category] || DEFAULT_FALLBACK_IMG;
   };
 
   return (
@@ -96,12 +128,12 @@ export const LocalDirectory: React.FC = () => {
       ) : (
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
           gap: '24px'
         }}>
           {businesses.map((biz) => {
             const isPartner = biz.verification_status.includes('verified');
-            const fallbackImg = categoryImages[biz.category] || categoryImages.homestay;
+            const bizImg = getBusinessImage(biz);
 
             return (
               <div
@@ -110,12 +142,18 @@ export const LocalDirectory: React.FC = () => {
                 style={{ display: 'flex', flexDirection: 'column' }}
               >
                 {/* Photo & Category Tag */}
-                <div style={{ position: 'relative', height: '180px', overflow: 'hidden' }}>
+                <div style={{ position: 'relative', height: '180px', overflow: 'hidden', background: 'var(--bg-surface-warm)' }}>
                   <img
-                    src={fallbackImg}
+                    src={bizImg}
                     alt={biz.name}
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     loading="lazy"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (img.src !== DEFAULT_FALLBACK_IMG) {
+                        img.src = DEFAULT_FALLBACK_IMG;
+                      }
+                    }}
                   />
                   <div style={{
                     position: 'absolute',

@@ -171,7 +171,7 @@ export const MethodologyPage: React.FC = () => {
               Empirical Routing vs Great-Circle Distortion
             </h2>
             <p style={{ marginBottom: '16px' }}>
-              Most calculators multiply straight-line (Euclidean) distance by an arbitrary detour factor (such as 1.2×). In the Indian subcontinent—where ghat roads, mountain passes, and river crossings can exceed 1.8× the straight-line distance—this introduces severe errors.
+              Most calculators multiply straight-line (Euclidean) distance by an arbitrary detour factor (such as 1.2×). In the Indian subcontinent - where ghat roads, mountain passes, and river crossings can exceed 1.8× the straight-line distance - this introduces severe errors.
             </p>
             <p>
               EcoRoute AI queries OpenRouteService highway graphs to compute the exact turn-by-turn road distance across state boundaries and national highways before applying emission factors.
