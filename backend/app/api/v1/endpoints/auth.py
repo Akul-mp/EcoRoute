@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
+from app.core.config import settings
 from app.db.session import get_db
 from app.models import User, UserPreference
 from app.schemas import UserCreate, UserLogin, UserOut, TokenOut, UserPreferenceOut, UserPreferenceUpdate
@@ -17,13 +18,10 @@ def get_current_user(
 ) -> User:
     """Dependency that extracts and validates the bearer JWT user."""
     if not token:
-        # For local development convenience, fallback to demo user if no bearer is passed
-        demo_user = db.query(User).filter(User.email == "traveler@ecoroute.ai").first()
-        if demo_user:
-            return demo_user
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication credentials were not provided."
+            detail="Authentication credentials were not provided.",
+            headers={"WWW-Authenticate": "Bearer"}
         )
 
     user_id_str = decode_access_token(token)
@@ -46,14 +44,15 @@ def get_current_user(
 
 @router.post("/register", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
 def register(user_in: UserCreate, db: Session = Depends(get_db)):
-    existing = db.query(User).filter(User.email == user_in.email).first()
+    email_clean = user_in.email.strip().lower()
+    existing = db.query(User).filter(User.email == email_clean).first()
     if existing:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email is already registered.")
 
     new_user = User(
-        email=user_in.email,
+        email=email_clean,
         hashed_password=get_password_hash(user_in.password),
-        full_name=user_in.full_name,
+        full_name=user_in.full_name.strip(),
         is_admin=False
     )
     db.add(new_user)
@@ -81,8 +80,8 @@ def login(login_in: UserLogin, db: Session = Depends(get_db)):
     email_clean = login_in.email.strip().lower()
     user = db.query(User).filter(User.email == email_clean).first()
 
-    # Automatic provisioning & password synchronization for fast demo accounts
-    if email_clean in DEMO_ACCOUNTS:
+    # Automatic provisioning & password synchronization for fast demo accounts (non-production only)
+    if settings.APP_ENV.lower() != "production" and email_clean in DEMO_ACCOUNTS:
         demo_pass, demo_name, is_admin = DEMO_ACCOUNTS[email_clean]
         if login_in.password == demo_pass:
             if not user:

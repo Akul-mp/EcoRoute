@@ -73,27 +73,26 @@ class OpenMeteoProvider:
             is_live = False
 
         if not is_live:
-            # Deterministic fallback data when offline or rate-limited
-            # Clearly labeled with provenance!
-            result = {
-                "provider": "Open-Meteo (Offline Baseline Fallback)",
+            # Explicit unavailable status when offline or rate-limited (never fabricate weather numbers)
+            return {
+                "provider": "Open-Meteo (Unavailable)",
                 "is_live_forecast": False,
-                "status_message": "Live forecast provider currently unavailable; showing seasonal climate baseline.",
+                "status_message": "Live forecast provider currently unavailable; weather readings omitted.",
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "current": {
-                    "temperature_celsius": 24.5,
-                    "relative_humidity_pct": 65,
-                    "precipitation_mm": 0.0,
-                    "wind_speed_kmh": 12.0,
-                    "weather_description": "Pleasant, partly cloudy"
+                    "temperature_celsius": None,
+                    "relative_humidity_pct": None,
+                    "precipitation_mm": None,
+                    "wind_speed_kmh": None,
+                    "weather_description": "Unavailable"
                 },
                 "air_quality": {
-                    "pm2_5_ug_m3": 18.0,
-                    "aqi_category": "Good (Air Quality Index < 50)"
+                    "pm2_5_ug_m3": None,
+                    "aqi_index": None,
+                    "aqi_category": "Unavailable"
                 },
-                "suitability_advisory": "Favorable conditions for outdoor trekking and ecotourism."
+                "suitability_advisory": "Live weather telemetry unavailable. Check local meteorological advisories before departure."
             }
-            return result
 
         # Parse live response
         current_w = weather_data.get("current", {})

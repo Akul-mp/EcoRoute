@@ -3,7 +3,7 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.db.session import get_db
-from app.models import SavedTrip, User, UserFeedback
+from app.models import Destination, SavedTrip, User, UserFeedback
 from app.schemas import (
     LegEstimateRequest, LegEstimateResponse,
     SavedTripCreate, SavedTripOut, FeedbackCreate, FeedbackOut
@@ -51,7 +51,7 @@ async def estimate_route_leg(req: LegEstimateRequest):
         "occupancy_adjusted": calc_res.occupancy_adjusted,
         "occupancy_used": calc_res.occupancy_used,
         "is_return": req.is_return,
-        "uncertainty_percentage": 10.0,
+        "uncertainty_percentage": calc_res.uncertainty_percentage,
         "assumptions_and_limitations": f"{calc_res.assumptions}. {calc_res.limitations}",
         "is_road_network_route": route_info.get("is_road_network_route", False),
         "route_coordinates": route_info.get("route_coordinates", [])
@@ -156,6 +156,10 @@ def submit_feedback(
     db: Session = Depends(get_db)
 ):
     """Allows travellers to report ratings and consent-based crowd observations."""
+    dest = db.query(Destination).filter(Destination.id == fb_in.destination_id).first()
+    if not dest:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Destination not found.")
+
     feedback = UserFeedback(
         user_id=current_user.id,
         destination_id=fb_in.destination_id,

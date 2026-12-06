@@ -16,6 +16,7 @@ logger = logging.getLogger("ecoroute-ai")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    settings.validate_production_security()
     # Initialize database tables
     logger.info("Initializing database schema...")
     Base.metadata.create_all(bind=engine)
@@ -43,9 +44,10 @@ app = FastAPI(
 )
 
 # Configure CORS
+allowed_origins = list(dict.fromkeys([*settings.CORS_ORIGINS, settings.FRONTEND_ORIGIN]))
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # For local development across ports
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

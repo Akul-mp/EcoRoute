@@ -115,20 +115,17 @@ class RecommendationEngine:
         doc_vectors = tfidf_matrix[1:]
         similarities = cosine_similarity(user_vector, doc_vectors)[0]
 
-        # Calculate distances & emissions
+        # Calculate distances once per eligible candidate
         scored_items = []
-        max_dist_observed = 1.0
-        for idx, d in enumerate(eligible_candidates):
-            d_lat = d["latitude"]
-            d_lng = d["longitude"]
-            dist_km = haversine_km(origin_lat, origin_lng, d_lat, d_lng) * 1.30  # Road equivalent
-            if dist_km > max_dist_observed:
-                max_dist_observed = dist_km
+        distances_km: List[float] = []
+        for d in eligible_candidates:
+            dist_km = haversine_km(origin_lat, origin_lng, d["latitude"], d["longitude"]) * 1.30
+            distances_km.append(dist_km)
+        max_dist_observed = max([1.0, *distances_km])
 
         for idx, d in enumerate(eligible_candidates):
-            d_lat = d["latitude"]
-            d_lng = d["longitude"]
-            dist_km = haversine_km(origin_lat, origin_lng, d_lat, d_lng) * 1.30
+            dist_km = distances_km[idx]
+            missing_fields: List[str] = []
             
             # Emission calculation
             em_res = EmissionsService.calculate_leg_emissions(dist_km, chosen_mode, occupancy=1)
@@ -143,6 +140,7 @@ class RecommendationEngine:
             else:
                 env_score = 0.50  # Neutral benchmark for missing data, explicitly marked!
                 env_explanation = "Emission data unavailable for this mode; neutral factor applied without penalizing."
+                missing_fields.append("transport_emission_factor")
 
             # Dimension 2: Preference Match Score
             pref_score = float(max(0.05, min(1.0, similarities[idx])))
@@ -173,6 +171,7 @@ class RecommendationEngine:
             else:
                 afford_score = 0.50
                 afford_explanation = "Entry fee unconfirmed in public registry; marked as neutral."
+                missing_fields.append("estimated_entry_cost_inr")
 
             # Dimension 7: Travel-time convenience score (Normalized distance)
             dist_ratio = min(1.0, dist_km / max(1.0, max_dist_observed))
@@ -234,6 +233,11 @@ class RecommendationEngine:
 
             overall_score = round(sum(c["contribution"] for c in components), 3)
 
+            data_conf = "Partial (Missing fields: " + ", ".join(missing_fields) + ")" if missing_fields else "High (Curated Field Dataset)"
+            uncert_note = "Emissions based on CEA/DEFRA standards; distance road winding factor +/-10%."
+            if missing_fields:
+                uncert_note += f" Neutral 0.50 benchmark applied for unconfirmed fields ({', '.join(missing_fields)})."
+
             scored_items.append({
                 "destination": d,
                 "overall_score": overall_score,
@@ -246,13 +250,13 @@ class RecommendationEngine:
                 "protected_area_overlap": d.get("protected_area_overlap", False),
                 "protected_area_name": d.get("protected_area_name"),
                 "local_benefit_status": d.get("verification_status", "Curated & Verified"),
-                "data_confidence": "High (Curated Field Dataset)",
-                "uncertainty_notes": "Emissions based on CEA/DEFRA standards; distance road winding factor +/-10%",
+                "data_confidence": data_conf,
+                "uncertainty_notes": uncert_note,
                 "alternative_suggestion": d.get("eco_twin_name")
             })
 
-        # Rank by overall score descending
-        scored_items.sort(key=lambda x: x["overall_score"], reverse=True)
+        # Deterministic ranking: score desc, distance asc, name asc
+        scored_items.sort(key=lambda x: (-x["overall_score"], x["transit_distance_km"], x["destination"].get("name", "")))
         for rank_idx, item in enumerate(scored_items):
             item["rank"] = rank_idx + 1
 

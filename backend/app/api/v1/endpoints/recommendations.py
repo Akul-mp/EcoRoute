@@ -1,6 +1,6 @@
 """Recommendation engine and Eco-Impact Twin endpoints."""
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from app.db.session import get_db
 from app.models import Destination
 from app.schemas import (
@@ -29,7 +29,11 @@ def get_recommendations(
     - Affordability (5%)
     - Travel Convenience (5%)
     """
-    destinations = db.query(Destination).all()
+    destinations = (
+        db.query(Destination)
+        .options(selectinload(Destination.indicators), selectinload(Destination.businesses))
+        .all()
+    )
     if not destinations:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -130,7 +134,8 @@ def compare_eco_twin(
         origin_lat=req.origin_lat,
         origin_lng=req.origin_lng,
         baseline_mode=req.baseline_mode,
-        baseline_occupancy=req.baseline_occupancy
+        baseline_occupancy=req.baseline_occupancy,
+        baseline_destination_id=req.baseline_destination_id
     )
     return comparison
 
@@ -145,7 +150,11 @@ async def copilot_synthesize_trip(
     or structured parameters using multi-objective environmental AI, live OpenRouteService,
     and Open-Meteo telemetry.
     """
-    destinations = db.query(Destination).all()
+    destinations = (
+        db.query(Destination)
+        .options(selectinload(Destination.activities))
+        .all()
+    )
     if not destinations:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

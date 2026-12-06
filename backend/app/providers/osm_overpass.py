@@ -70,28 +70,7 @@ class OverpassProvider:
                             "attribution": "© OpenStreetMap contributors (ODbL 1.0)"
                         })
         except Exception:
-            pass  # Fall back to curated local amenities
-
-        # If empty or network error, provide realistic verified local amenities
-        if not amenities:
-            amenities = [
-                {
-                    "osm_id": 101,
-                    "name": "Community RO Purified Refill Kiosk",
-                    "type": "drinking_water",
-                    "latitude": round(lat + 0.005, 4),
-                    "longitude": round(lng - 0.003, 4),
-                    "attribution": "Vetted Local Directory / OSM Regional Dataset"
-                },
-                {
-                    "osm_id": 102,
-                    "name": "Eco-Tourism Forest Checkpost & Info",
-                    "type": "information",
-                    "latitude": round(lat - 0.008, 4),
-                    "longitude": round(lng + 0.006, 4),
-                    "attribution": "Karnataka Forest Department / OSM"
-                }
-            ]
+            pass
 
         _OSM_CACHE[cache_key] = {"timestamp": now_ts, "data": amenities}
         return amenities

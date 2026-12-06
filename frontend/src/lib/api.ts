@@ -21,7 +21,9 @@ async function handleResponse<T>(res: Response): Promise<T> {
     try {
       const errJson = await res.json();
       errMsg = errJson.detail || errJson.message || errMsg;
-    } catch (_) {}
+    } catch {
+      // Non-JSON error response; keep HTTP statusText fallback
+    }
     throw new Error(errMsg);
   }
   return res.json();
