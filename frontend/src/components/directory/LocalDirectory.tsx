@@ -6,6 +6,7 @@ import { Store, MapPin, ShieldCheck } from 'lucide-react';
 export const LocalDirectory: React.FC = () => {
   const [businesses, setBusinesses] = useState<LocalBusiness[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [verifiedOnly, setVerifiedOnly] = useState<boolean>(false);
 
@@ -13,6 +14,7 @@ export const LocalDirectory: React.FC = () => {
     let isMounted = true;
     async function load() {
       setLoading(true);
+      setError(null);
       try {
         const cat = selectedCategory === 'all' ? undefined : selectedCategory;
         const data = await api.getBusinesses(undefined, cat, verifiedOnly);
@@ -20,8 +22,11 @@ export const LocalDirectory: React.FC = () => {
           setBusinesses(data);
           setLoading(false);
         }
-      } catch (_) {
-        if (isMounted) setLoading(false);
+      } catch (err) {
+        if (isMounted) {
+          setError((err as Error).message || 'Failed to load local businesses.');
+          setLoading(false);
+        }
       }
     }
     load();
@@ -116,6 +121,11 @@ export const LocalDirectory: React.FC = () => {
       {loading ? (
         <div className="editorial-card" style={{ padding: '60px', textAlign: 'center', color: 'var(--color-ink-muted)' }}>
           Checking enterprise verification registry...
+        </div>
+      ) : error ? (
+        <div className="editorial-card" style={{ padding: '40px 32px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
+          <p style={{ color: 'var(--color-terracotta)', fontWeight: 600 }}>{error}</p>
+          <button onClick={() => setSelectedCategory(prev => prev)} className="btn-secondary">Retry</button>
         </div>
       ) : businesses.length === 0 ? (
         <div className="editorial-card" style={{ padding: '60px', textAlign: 'center' }}>

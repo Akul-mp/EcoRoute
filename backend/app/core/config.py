@@ -54,6 +54,15 @@ class Settings(BaseSettings):
         extra="ignore"
     )
 
+    def validate_production_security(self) -> None:
+        """Refuses startup in production if insecure default secrets are still active."""
+        if self.APP_ENV.lower() == "production":
+            default_secret = "ecoroute-dev-secret-key-32-bytes-minimum-security-required"
+            if self.JWT_SECRET_KEY == default_secret or len(self.JWT_SECRET_KEY) < 32:
+                raise RuntimeError(
+                    "Insecure JWT_SECRET_KEY in production. Set a strong 32+ char JWT_SECRET_KEY."
+                )
+
     def get_public_config(self) -> dict:
         """Returns safe public configuration without any secrets."""
         return {

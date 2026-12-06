@@ -219,7 +219,8 @@ class EcoTwinService:
         origin_lat: float = 12.9716,
         origin_lng: float = 77.5946,
         baseline_mode: str = "diesel_suv",
-        baseline_occupancy: int = 1
+        baseline_occupancy: int = 1,
+        baseline_destination_id: Optional[int] = None
     ) -> Dict[str, Any]:
         """
         Calculates baseline vs twin impact metrics.
@@ -263,6 +264,7 @@ class EcoTwinService:
 
         return {
             "baseline": {
+                "destination_id": baseline_destination_id,
                 "destination_name": baseline_dest_name,
                 "mode": baseline_mode,
                 "distance_km": base_dist,
@@ -284,6 +286,9 @@ class EcoTwinService:
                 "is_twin_truly_greener": comparison["is_alternative_greener"],
                 "emissions_saved_kg_co2e": comparison["savings_co2e_kg"],
                 "reduction_percentage": comparison["savings_percentage"],
+                "distance_difference_km": round(twin_dist - base_dist, 1),
+                "duration_difference_minutes": twin_dur - base_dur,
+                "data_confidence": "High (CEA/DEFRA verified factors; Haversine + 1.3x road detour)" if comparison["is_comparable"] else "Unavailable",
                 "twin_rationale": twin_rationale,
                 "crowd_dispersal_benefit": crowd_benefit,
                 "activity_similarity": activity_sim,

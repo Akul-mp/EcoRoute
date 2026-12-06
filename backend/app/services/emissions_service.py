@@ -181,6 +181,8 @@ class CalculationResult:
     is_return: bool
     assumptions: str
     limitations: str
+    uncertainty_percentage: float = 0.0
+    data_provenance_type: str = "Published emission factor"
 
 
 class EmissionsService:
@@ -229,10 +231,10 @@ class EmissionsService:
         - vkm factors: total vehicle emissions are divided by occupancy (min 1, max 8).
         - is_return: doubles the effective distance if true; explicitly tracked to prevent accidental double-counting.
         """
-        if distance_km <= 0:
+        if distance_km is None or not math.isfinite(distance_km) or distance_km <= 0:
             return CalculationResult(
                 is_available=False,
-                status_message="Distance must be greater than zero.",
+                status_message="Distance must be a finite number greater than zero.",
                 emissions_kg_co2e=None,
                 emissions_kg_co2=None,
                 uncertainty_min_kg_co2e=None,
@@ -243,10 +245,14 @@ class EmissionsService:
                 occupancy_used=occupancy,
                 is_return=is_return,
                 assumptions="N/A",
-                limitations="Zero or negative distance cannot be calculated."
+                limitations="Zero, negative, or non-finite distance cannot be calculated.",
+                data_provenance_type="Unavailable"
             )
 
-        factor = cls.get_factor(mode)
+        if not mode or not isinstance(mode, str) or not mode.strip():
+            factor = None
+        else:
+            factor = cls.get_factor(mode)
         if not factor:
             # Rule: Never silently invent a factor!
             return CalculationResult(
@@ -262,7 +268,8 @@ class EmissionsService:
                 occupancy_used=occupancy,
                 is_return=is_return,
                 assumptions="No certified emission factor configured for this mode.",
-                limitations="Mode is not in the verified emissions registry. To avoid greenwashing, calculation is omitted."
+                limitations="Mode is not in the verified emissions registry. To avoid greenwashing, calculation is omitted.",
+                data_provenance_type="Unavailable"
             )
 
         # Clamped occupancy
@@ -309,6 +316,7 @@ class EmissionsService:
             emissions_kg_co2=final_co2,
             uncertainty_min_kg_co2e=min_co2e,
             uncertainty_max_kg_co2e=max_co2e,
+            uncertainty_percentage=factor.uncertainty_percentage,
             factor_used=factor.display_name,
             factor_type=factor.factor_type,
             occupancy_adjusted=occupancy_adjusted,
@@ -326,14 +334,15 @@ class EmissionsService:
         baseline_occupancy: int,
         alternative_distance_km: float,
         alternative_mode: str,
-        alternative_occupancy: int = 1
+        alternative_occupancy: int = 1,
+        is_return: bool = False
     ) -> Dict[str, Any]:
         """
         Compares two itinerary legs and determines if alternative is truly greener.
         Enforces rule: Never falsely advertise a higher-emission option as greener.
         """
-        base_res = cls.calculate_leg_emissions(baseline_distance_km, baseline_mode, baseline_occupancy)
-        alt_res = cls.calculate_leg_emissions(alternative_distance_km, alternative_mode, alternative_occupancy)
+        base_res = cls.calculate_leg_emissions(baseline_distance_km, baseline_mode, baseline_occupancy, is_return=is_return)
+        alt_res = cls.calculate_leg_emissions(alternative_distance_km, alternative_mode, alternative_occupancy, is_return=is_return)
 
         if not base_res.is_available or not alt_res.is_available:
             return {

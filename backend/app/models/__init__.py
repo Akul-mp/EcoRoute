@@ -86,7 +86,7 @@ class Activity(Base):
     __tablename__ = "activities"
 
     id = Column(Integer, primary_key=True, index=True)
-    destination_id = Column(Integer, ForeignKey("destinations.id", ondelete="CASCADE"), nullable=False)
+    destination_id = Column(Integer, ForeignKey("destinations.id", ondelete="CASCADE"), index=True, nullable=False)
     name = Column(String(255), nullable=False)
     activity_type = Column(String(100), index=True)  # trekking, wildlife_safari, photography, heritage_tour, swimming
     suitability_weather = Column(JSON, default=dict)  # e.g., {"max_precip_mm": 5, "max_wind_kmh": 35}
@@ -100,7 +100,7 @@ class DestinationDataSource(Base):
     __tablename__ = "destination_data_sources"
 
     id = Column(Integer, primary_key=True, index=True)
-    destination_id = Column(Integer, ForeignKey("destinations.id", ondelete="CASCADE"), nullable=False)
+    destination_id = Column(Integer, ForeignKey("destinations.id", ondelete="CASCADE"), index=True, nullable=False)
     provider_name = Column(String(100), nullable=False)  # GBIF, iNaturalist, Open-Meteo, KFD
     source_url = Column(String(500), nullable=True)
     record_identifier = Column(String(255), nullable=True)
@@ -115,7 +115,7 @@ class EnvironmentalIndicator(Base):
     __tablename__ = "environmental_indicators"
 
     id = Column(Integer, primary_key=True, index=True)
-    destination_id = Column(Integer, ForeignKey("destinations.id", ondelete="CASCADE"), nullable=False)
+    destination_id = Column(Integer, ForeignKey("destinations.id", ondelete="CASCADE"), index=True, nullable=False)
     indicator_category = Column(String(100), nullable=False)  # Biodiversity Sensitivity, Eco-Corridor, Forest Density
     sensitivity_level = Column(String(50), nullable=False)  # Low, Moderate, High, Critical
     sensitivity_score = Column(Float, nullable=False)  # 0.0 to 1.0 (1.0 = highly sensitive)
@@ -131,7 +131,7 @@ class BiodiversityRecord(Base):
     __tablename__ = "biodiversity_records"
 
     id = Column(Integer, primary_key=True, index=True)
-    destination_id = Column(Integer, ForeignKey("destinations.id", ondelete="CASCADE"), nullable=False)
+    destination_id = Column(Integer, ForeignKey("destinations.id", ondelete="CASCADE"), index=True, nullable=False)
     provider = Column(String(100), nullable=False)  # GBIF, iNaturalist
     record_id = Column(String(255), nullable=True)
     species_common_name = Column(String(255), nullable=False)
@@ -167,7 +167,7 @@ class LocalBusiness(Base):
     __tablename__ = "local_businesses"
 
     id = Column(Integer, primary_key=True, index=True)
-    destination_id = Column(Integer, ForeignKey("destinations.id", ondelete="SET NULL"), nullable=True)
+    destination_id = Column(Integer, ForeignKey("destinations.id", ondelete="SET NULL"), index=True, nullable=True)
     name = Column(String(255), nullable=False)
     category = Column(String(100), nullable=False)  # homestay, local_guide, water_refill, transport_operator, farm_coop
     address = Column(String(500), nullable=False)
@@ -210,7 +210,7 @@ class SavedTrip(Base):
     __tablename__ = "saved_trips"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     title = Column(String(255), nullable=False)
     trip_data_json = Column(JSON, nullable=False)
     notes = Column(Text, nullable=True)
@@ -224,7 +224,7 @@ class ImpactAction(Base):
     __tablename__ = "impact_actions"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     trip_id = Column(Integer, ForeignKey("saved_trips.id", ondelete="SET NULL"), nullable=True)
     action_type = Column(String(100), nullable=False)  # public_transport_journey, bottle_refill, conservation_activity, verified_homestay_stay
     title = Column(String(255), nullable=False)
@@ -259,8 +259,8 @@ class UserFeedback(Base):
     __tablename__ = "user_feedback"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    destination_id = Column(Integer, ForeignKey("destinations.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    destination_id = Column(Integer, ForeignKey("destinations.id", ondelete="CASCADE"), index=True, nullable=False)
     rating = Column(Integer, nullable=False)
     comment = Column(Text, nullable=True)
     crowd_observation_level = Column(String(50), nullable=True)  # Low, Moderate, High, Severe

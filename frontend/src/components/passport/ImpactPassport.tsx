@@ -9,6 +9,7 @@ import {
 export const ImpactPassport: React.FC = () => {
   const [actions, setActions] = useState<ImpactAction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'stamps' | 'timeline'>('stamps');
   
@@ -20,10 +21,14 @@ export const ImpactPassport: React.FC = () => {
   const [verificationToken, setVerificationToken] = useState('');
 
   const loadActions = async () => {
+    setLoading(true);
+    setError(null);
     try {
       const data = await api.getImpactActions();
       setActions(data);
-    } catch (_) {}
+    } catch (err) {
+      setError((err as Error).message || 'Failed to load impact passport. Please sign in and try again.');
+    }
     setLoading(false);
   };
 
@@ -156,6 +161,11 @@ export const ImpactPassport: React.FC = () => {
       {loading ? (
         <div className="editorial-card" style={{ padding: '60px', textAlign: 'center', color: 'var(--color-ink-muted)' }}>
           Retrieving passport stamp ledger...
+        </div>
+      ) : error ? (
+        <div className="editorial-card" style={{ padding: '40px 32px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
+          <p style={{ color: 'var(--color-terracotta)', fontWeight: 600 }}>{error}</p>
+          <button onClick={loadActions} className="btn-secondary">Retry</button>
         </div>
       ) : actions.length === 0 ? (
         /* Illustrated Empty State */

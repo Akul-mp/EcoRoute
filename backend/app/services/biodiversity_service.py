@@ -14,7 +14,9 @@ Conforms to Section 6:
 from typing import Dict, Any, List, Optional, Tuple
 from datetime import datetime, timezone
 import json
+import math
 from shapely.geometry import Point, shape, Polygon
+from shapely.ops import transform as shapely_transform
 
 
 # Curated Verified Protected Areas Across India (Western Ghats, Himalayas, Central Forests, East & North-East)
@@ -299,24 +301,79 @@ KARNATAKA_PROTECTED_AREAS = INDIA_PROTECTED_AREAS
 
 
 class BiodiversityService:
-    """Service providing spatial protected-area intersection, biodiversity context, and sensitive coordinate fuzzing."""
+    """Service providing spatial protected-area intersection, buffer proximity, biodiversity context, and coordinate fuzzing."""
 
     @staticmethod
-    def check_protected_area_intersection(lat: float, lng: float) -> Tuple[bool, Optional[Dict[str, Any]]]:
+    def is_valid_coordinate(lat: Optional[float], lng: Optional[float]) -> bool:
+        if lat is None or lng is None:
+            return False
+        if not (math.isfinite(lat) and math.isfinite(lng)):
+            return False
+        return -90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0
+
+    @staticmethod
+    def _distance_to_polygon_km(lat: float, lng: float, poly: Polygon) -> float:
+        """
+        Computes approximate geodesic distance (km) from a point to a polygon
+        using local equirectangular projection scaled by cos(lat).
+        """
+        cos_lat = max(0.1, math.cos(math.radians(lat)))
+        km_per_deg_lat = 111.32
+        km_per_deg_lng = 111.32 * cos_lat
+
+        def _to_km(x, y):
+            return (x - lng) * km_per_deg_lng, (y - lat) * km_per_deg_lat
+
+        projected_poly = shapely_transform(_to_km, poly)
+        return float(Point(0.0, 0.0).distance(projected_poly))
+
+    @classmethod
+    def check_protected_area_intersection(
+        cls,
+        lat: Optional[float],
+        lng: Optional[float],
+        buffer_km: float = 10.0
+    ) -> Tuple[bool, Optional[Dict[str, Any]]]:
         """
         Executes Point-in-Polygon (PIP) spatial check across pan-India protected sanctuaries using Shapely.
         Returns: (is_inside, matched_protected_area_dict)
         """
+        if not cls.is_valid_coordinate(lat, lng):
+            return False, None
         try:
             pt = Point(lng, lat)  # (x=longitude, y=latitude)
             for pa in INDIA_PROTECTED_AREAS:
                 poly = shape(pa["polygon_geojson"])
+                if not poly.is_valid:
+                    poly = poly.buffer(0)
                 if poly.contains(pt) or poly.touches(pt):
                     return True, pa
             return False, None
         except Exception:
             # Fallback gracefully without breaking destination discovery
             return False, None
+
+    @classmethod
+    def check_buffer_zone_proximity(
+        cls,
+        lat: Optional[float],
+        lng: Optional[float],
+        buffer_km: float = 10.0
+    ) -> Optional[Dict[str, Any]]:
+        """Returns nearest protected area if point is outside core but within buffer_km."""
+        if not cls.is_valid_coordinate(lat, lng):
+            return None
+        try:
+            for pa in INDIA_PROTECTED_AREAS:
+                poly = shape(pa["polygon_geojson"])
+                if not poly.is_valid:
+                    poly = poly.buffer(0)
+                dist_km = cls._distance_to_polygon_km(lat, lng, poly)
+                if 0.0 < dist_km <= buffer_km:
+                    return {**pa, "distance_to_boundary_km": round(dist_km, 2)}
+        except Exception:
+            return None
+        return None
 
     @classmethod
     def get_destination_context_panel(
@@ -337,17 +394,35 @@ class BiodiversityService:
         - Source references
         - Confidence limitations
         """
+        coords_valid = cls.is_valid_coordinate(lat, lng)
         is_inside_pa, pa_data = cls.check_protected_area_intersection(lat, lng)
+        buffer_pa = None if is_inside_pa else cls.check_buffer_zone_proximity(lat, lng, buffer_km=10.0)
 
-        # Classify warnings
+        # Classify warnings into 4 distinct categories
         legal_restrictions = []
+        official_advisories = []
         cautionary_advisories = []
+        data_uncertainty = []
+
+        if not coords_valid:
+            data_uncertainty.append("Destination coordinates are missing or invalid; spatial protected-area verification could not be completed.")
 
         if is_inside_pa and pa_data:
             if pa_data.get("access_restriction_type") == "MANDATORY_LEGAL_RESTRICTION":
                 legal_restrictions.extend(pa_data.get("legal_advisories", []))
+            elif pa_data.get("access_restriction_type") == "SEASONAL_REGULATED_TREK":
+                official_advisories.extend(pa_data.get("legal_advisories", []))
+                cautionary_advisories.extend(pa_data.get("legal_advisories", []))
             else:
                 cautionary_advisories.extend(pa_data.get("legal_advisories", []))
+        elif buffer_pa:
+            cautionary_advisories.append(
+                f"Within {buffer_pa['distance_to_boundary_km']} km ecological buffer of {buffer_pa['name']}. "
+                "Follow speed limits, avoid night transit disturbance, and carry out all waste."
+            )
+
+        if not known_biodiversity_records:
+            data_uncertainty.append("No verified GBIF/iNaturalist species records attached to this entry; absence of records does not imply absence of wildlife.")
 
         # Determine sensitivity level based on real spatial & ecological classification
         if is_inside_pa and pa_data.get("access_restriction_type") == "MANDATORY_LEGAL_RESTRICTION":
@@ -414,7 +489,9 @@ class BiodiversityService:
             },
             "warnings_and_advisories": {
                 "mandatory_legal_restrictions": legal_restrictions,
-                "cautionary_recommendations": cautionary_advisories
+                "official_advisories": official_advisories,
+                "cautionary_recommendations": cautionary_advisories,
+                "data_uncertainty": data_uncertainty
             },
             "biodiversity_records_sample": fuzzed_records[:10],
             "data_provenance": {

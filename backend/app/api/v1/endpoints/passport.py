@@ -3,6 +3,7 @@ from typing import List
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from app.core.config import settings
 from app.db.session import get_db
 from app.models import ImpactAction, VerificationToken, User
 from app.schemas import ImpactActionCreate, ImpactActionOut, TokenVerifyRequest
@@ -42,16 +43,20 @@ def record_impact_action(
     if act_in.verification_token:
         token_rec = db.query(VerificationToken).filter(
             VerificationToken.token == act_in.verification_token,
-            VerificationToken.is_used == False,
-            VerificationToken.expires_at > datetime.now(timezone.utc)
+            VerificationToken.is_used == False
         ).first()
 
+        now_utc = datetime.now(timezone.utc)
         if token_rec:
-            verification_status = "Partner verified"
-            source_method = f"Verified Partner Check-in ({token_rec.partner_id})"
-            verified_at = datetime.now(timezone.utc)
-            token_rec.is_used = True
-            db.commit()
+            expires_at = token_rec.expires_at
+            if expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=timezone.utc)
+            if expires_at > now_utc:
+                verification_status = "Partner verified"
+                source_method = f"Verified Partner Check-in ({token_rec.partner_id})"
+                verified_at = now_utc
+                token_rec.is_used = True
+                db.commit()
 
     action = ImpactAction(
         user_id=current_user.id,
@@ -98,11 +103,18 @@ def submit_evidence(
 def generate_partner_token(
     partner_id: str = "kudremukh-organic-homestay",
     action_type: str = "verified_homestay_stay",
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
     Generates an unpredictable, time-limited verification token for QR code display at partner locations.
+    Requires authentication; restricted to admins in production.
     """
+    if settings.APP_ENV.lower() == "production" and not current_user.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only authorized partners or administrators can generate verification tokens in production."
+        )
     token_data = VerificationService.create_partner_verification_token(partner_id, action_type)
     
     expires_dt = datetime.fromisoformat(token_data["expires_at"])

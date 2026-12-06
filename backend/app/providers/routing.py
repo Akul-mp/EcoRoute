@@ -8,11 +8,14 @@ Conforms to Section 11.C:
 - Never exposes provider keys.
 """
 from typing import Dict, Any, Tuple
+import asyncio
+from datetime import datetime, timezone
 import math
 import httpx
 from app.core.config import settings
 
 _ROUTE_CACHE: Dict[str, Dict[str, Any]] = {}
+_MAX_ROUTE_CACHE = 256
 
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -56,8 +59,11 @@ class RoutingProvider:
         Estimates route distance, duration, and geometry.
         """
         cache_key = f"{round(origin_lat, 3)}_{round(origin_lng, 3)}_{round(dest_lat, 3)}_{round(dest_lng, 3)}_{mode}"
+        now_ts = datetime.now(timezone.utc).timestamp()
         if cache_key in _ROUTE_CACHE:
-            return _ROUTE_CACHE[cache_key]
+            entry = _ROUTE_CACHE[cache_key]
+            if now_ts - entry["timestamp"] < settings.ROUTE_CACHE_TTL_SECONDS:
+                return entry["data"]
 
         straight_dist = haversine_km(origin_lat, origin_lng, dest_lat, dest_lng)
         
@@ -125,7 +131,9 @@ class RoutingProvider:
                                 "confidence": "High",
                                 "route_coordinates": lat_lng_coords
                             }
-                            _ROUTE_CACHE[cache_key] = res
+                            _ROUTE_CACHE[cache_key] = {"timestamp": now_ts, "data": res}
+                            if len(_ROUTE_CACHE) > _MAX_ROUTE_CACHE:
+                                _ROUTE_CACHE.pop(next(iter(_ROUTE_CACHE)))
                             return res
             except Exception:
                 pass  # Fall back to explicit distance estimate below
@@ -161,5 +169,7 @@ class RoutingProvider:
             "confidence": "Medium (Empirical Detour Factor)",
             "route_coordinates": route_coords
         }
-        _ROUTE_CACHE[cache_key] = res
+        _ROUTE_CACHE[cache_key] = {"timestamp": now_ts, "data": res}
+        if len(_ROUTE_CACHE) > _MAX_ROUTE_CACHE:
+            _ROUTE_CACHE.pop(next(iter(_ROUTE_CACHE)))
         return res

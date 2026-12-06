@@ -81,13 +81,14 @@ export const DestinationMap: React.FC<Props> = ({
         // Initialize map centered on India (21.5 N, 78.5 E)
         const map = L.map(mapContainerRef.current, {
           zoomControl: false,
-          attributionControl: false
+          attributionControl: true
         }).setView([21.8, 78.9], 5);
 
-        // OpenStreetMap tiles with dark tactile map filter
+        // OpenStreetMap tiles with ODbL attribution
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           maxZoom: 18,
-          subdomains: 'abc'
+          subdomains: 'abc',
+          attribution: '&copy; OpenStreetMap contributors'
         }).addTo(map);
 
         L.control.zoom({ position: 'topright' }).addTo(map);
@@ -279,6 +280,15 @@ export const DestinationMap: React.FC<Props> = ({
 
     initLeaflet();
   }, [destinations, selectedDestination, routeCoords, originCoords, showBuffers, currentRouteFilter, multiRoutes]);
+
+  useEffect(() => {
+    return () => {
+      if (leafletMapRef.current) {
+        leafletMapRef.current.remove();
+        leafletMapRef.current = null;
+      }
+    };
+  }, []);
 
   const activeOption = multiRoutes
     ? (currentRouteFilter === 'all' ? multiRoutes.greenest : multiRoutes[currentRouteFilter])

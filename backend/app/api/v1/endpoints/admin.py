@@ -29,6 +29,9 @@ def get_pending_businesses(
     ).all()
 
 
+VALID_VERIFICATION_TIERS = {"Partner verified", "Official certification verified"}
+
+
 @router.post("/businesses/{business_id}/verify", response_model=LocalBusinessOut)
 def verify_business(
     business_id: int,
@@ -36,6 +39,12 @@ def verify_business(
     admin: User = Depends(require_admin_user),
     db: Session = Depends(get_db)
 ):
+    if verified_tier not in VALID_VERIFICATION_TIERS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid verification tier. Must be one of: {', '.join(sorted(VALID_VERIFICATION_TIERS))}"
+        )
+
     biz = db.query(LocalBusiness).filter(LocalBusiness.id == business_id).first()
     if not biz:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Business not found.")

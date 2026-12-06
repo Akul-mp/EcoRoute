@@ -40,6 +40,7 @@ export const EcoImpactTwin: React.FC<Props> = ({
   const [occupancy, setOccupancy] = useState<number>(1);
   const [comparison, setComparison] = useState<ItineraryTwinComparison | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState<boolean>(false);
   const [showAssumptions, setShowAssumptions] = useState<boolean>(false);
 
@@ -49,9 +50,13 @@ export const EcoImpactTwin: React.FC<Props> = ({
   const [isRoadVerified, setIsRoadVerified] = useState<boolean>(false);
   const [activeRouteFilter, setActiveRouteFilter] = useState<'all' | 'fastest' | 'economical' | 'greenest'>('all');
 
-  const matchedDbDest = selectedDestId !== null ? destinations.find(d => d.id === selectedDestId) || null : null;
-  const currentDest = customDest
-    ? {
+  const matchedDbDest = useMemo(
+    () => (selectedDestId !== null ? destinations.find(d => d.id === selectedDestId) || null : null),
+    [selectedDestId, destinations]
+  );
+  const currentDest = useMemo(() => {
+    if (customDest) {
+      return {
         id: -1,
         name: customDest.name,
         slug: customDest.name.toLowerCase().replace(/\s+/g, '-'),
@@ -69,8 +74,10 @@ export const EcoImpactTwin: React.FC<Props> = ({
         image_url: null,
         image_attribution: null,
         verification_status: 'Live Geocoded',
-      }
-    : matchedDbDest;
+      };
+    }
+    return matchedDbDest;
+  }, [customDest, matchedDbDest]);
   const currentOrigin = originPlace;
   const quickOrigins: PlaceOption[] = Object.values(ORIGIN_HUBS).map((h) => ({
     name: h.name,
@@ -106,6 +113,7 @@ export const EcoImpactTwin: React.FC<Props> = ({
     async function runComparison() {
       if (!originPlace) return;
       setLoading(true);
+      setErrorMsg(null);
       setSavedSuccess(false);
       try {
         const res = await api.compareEcoTwin(
@@ -132,7 +140,10 @@ export const EcoImpactTwin: React.FC<Props> = ({
           setLoading(false);
         }
       } catch (err) {
-        if (isMounted) setLoading(false);
+        if (isMounted) {
+          setErrorMsg((err as Error).message || 'Failed to compute Eco-Twin comparison.');
+          setLoading(false);
+        }
       }
     }
 
@@ -557,6 +568,11 @@ export const EcoImpactTwin: React.FC<Props> = ({
           )}
 
           {/* 3. Before/After Baseline vs Twin Simulation Cards */}
+          {errorMsg && (
+            <div style={{ padding: '12px 16px', marginBottom: '12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-terracotta)', color: 'var(--color-terracotta)', fontSize: '0.88rem' }}>
+              {errorMsg}
+            </div>
+          )}
           {loading ? (
             <div className="editorial-card" style={{ padding: '60px 24px', textAlign: 'center' }}>
               <div style={{ color: 'var(--color-ink-muted)' }}>Computing OpenRouteService transit geometry & CEA emission factors...</div>

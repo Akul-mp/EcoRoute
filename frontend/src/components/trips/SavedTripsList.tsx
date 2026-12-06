@@ -10,6 +10,7 @@ interface Props {
 export const SavedTripsList: React.FC<Props> = ({ onPlanNew }) => {
   const [trips, setTrips] = useState<SavedTrip[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [feedbackModalTrip, setFeedbackModalTrip] = useState<SavedTrip | null>(null);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
@@ -17,10 +18,14 @@ export const SavedTripsList: React.FC<Props> = ({ onPlanNew }) => {
   const [feedbackSent, setFeedbackSent] = useState(false);
 
   const loadTrips = async () => {
+    setLoading(true);
+    setError(null);
     try {
       const data = await api.getSavedTrips();
       setTrips(data);
-    } catch (_) {}
+    } catch (err) {
+      setError((err as Error).message || 'Failed to load saved trips. Please sign in and try again.');
+    }
     setLoading(false);
   };
 
@@ -42,7 +47,11 @@ export const SavedTripsList: React.FC<Props> = ({ onPlanNew }) => {
     e.preventDefault();
     if (!feedbackModalTrip) return;
     try {
-      const destId = feedbackModalTrip.trip_data_json?.baseline?.destination_id || 1;
+      const destId = feedbackModalTrip.trip_data_json?.baseline?.destination_id;
+      if (!destId) {
+        alert("Feedback is only supported for curated EcoRoute destinations.");
+        return;
+      }
       await api.submitFeedback({
         destination_id: destId,
         rating: rating,
@@ -81,6 +90,11 @@ export const SavedTripsList: React.FC<Props> = ({ onPlanNew }) => {
       {loading ? (
         <div className="editorial-card" style={{ padding: '60px', textAlign: 'center', color: 'var(--color-ink-muted)' }}>
           Retrieving saved itineraries...
+        </div>
+      ) : error ? (
+        <div className="editorial-card" style={{ padding: '40px 32px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
+          <p style={{ color: 'var(--color-terracotta)', fontWeight: 600 }}>{error}</p>
+          <button onClick={loadTrips} className="btn-secondary">Retry</button>
         </div>
       ) : trips.length === 0 ? (
         <div className="editorial-card" style={{ padding: '64px 32px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px' }}>

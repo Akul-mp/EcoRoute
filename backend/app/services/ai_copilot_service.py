@@ -5,10 +5,13 @@ elevation gradient energy recuperation modeling, real-time aero-drag weather sim
 and corridor biodiversity safeguard checking.
 """
 from typing import Dict, Any, List, Optional
+import logging
 import re
 import math
 import hashlib
 from datetime import datetime, timezone
+
+logger = logging.getLogger("ecoroute-ai.copilot")
 
 from app.providers.routing import RoutingProvider, haversine_km
 from app.providers.open_meteo import OpenMeteoProvider
@@ -279,11 +282,28 @@ class AICopilotService:
         elif "suv" in text_lower or "diesel" in text_lower:
             chosen_mode = "diesel_suv"
 
-        # 5. Detect Duration
+        # 5. Detect Duration, Budget, Travelers, Preferences, Accessibility
         days = duration_days_override or 3
-        days_match = re.search(r'(\d+)\s*[- ]*(day|days|d)', text_lower)
+        days_match = re.search(r'(\d+)\s*[- ]*(day|days|d)\b', text_lower)
         if days_match:
             days = min(7, max(1, int(days_match.group(1))))
+
+        budget_inr: Optional[int] = None
+        budget_match = re.search(r'(?:₹|rs\.?|inr|budget(?:\s+is|\s+of)?)\s*([\d,]+)', text_lower)
+        if budget_match:
+            try:
+                budget_inr = int(budget_match.group(1).replace(",", ""))
+            except ValueError:
+                budget_inr = None
+
+        travelers = 1
+        trav_match = re.search(r'(\d+)\s*(?:travelers?|travellers?|people|persons?|pax|adults?)', text_lower)
+        if trav_match:
+            travelers = min(8, max(1, int(trav_match.group(1))))
+
+        accessibility_required = any(kw in text_lower for kw in ["wheelchair", "accessible", "gentle", "step-free"])
+        pref_keywords = ["nature", "trekking", "wildlife", "heritage", "photography", "local food", "coffee", "waterfall", "birding", "low-carbon"]
+        extracted_preferences = [kw for kw in pref_keywords if kw in text_lower]
 
         # 6. Route calculation via OpenRouteService
         route_info = await RoutingProvider.estimate_route(
@@ -297,14 +317,15 @@ class AICopilotService:
         dur_mins = route_info["duration_minutes"]
 
         # 6. Carbon Emissions Calculation (CEA & DEFRA verified)
+        occupancy = travelers if "car" in chosen_mode or "suv" in chosen_mode else 1
         em_res = EmissionsService.calculate_leg_emissions(
             distance_km=dist_km,
             mode=chosen_mode,
-            occupancy=2 if "car" in chosen_mode else 1,
+            occupancy=occupancy,
             is_return=True
         )
 
-        # Baseline Comparison (Conventional Solo Diesel Car / Flight)
+        # Baseline Comparison (Conventional Solo Diesel SUV)
         baseline_mode = "diesel_suv"
         base_em_res = EmissionsService.calculate_leg_emissions(
             distance_km=dist_km,
@@ -312,40 +333,42 @@ class AICopilotService:
             occupancy=1,
             is_return=True
         )
-        saved_kg = max(0.0, round(base_em_res.emissions_kg_co2e - em_res.emissions_kg_co2e, 1))
-        reduction_pct = round((saved_kg / max(1.0, base_em_res.emissions_kg_co2e)) * 100, 1)
+        if em_res.is_available and base_em_res.is_available and em_res.emissions_kg_co2e is not None and base_em_res.emissions_kg_co2e is not None:
+            saved_kg = max(0.0, round(base_em_res.emissions_kg_co2e - em_res.emissions_kg_co2e, 1))
+            reduction_pct = round((saved_kg / max(1.0, base_em_res.emissions_kg_co2e)) * 100, 1)
+        else:
+            saved_kg = 0.0
+            reduction_pct = 0.0
 
-        # 7. AI Elevation Gradient Model & Regenerative Energy
-        # Calculate elevation shift: Western Ghats/Himalayas vs plains
+        # 7. Elevation Gradient Model & Regenerative Energy (electric modes only)
         is_high_altitude = any(kw in matched_dest.get("region", "").lower() or kw in dest_name.lower() for kw in ["himalaya", "ghat", "peak", "spiti", "munnar", "corbett", "kudremukh", "ladakh"])
         elevation_gain_m = 1850 if "ladakh" in dest_name.lower() or "spiti" in dest_name.lower() else (1100 if is_high_altitude else 250)
-        
-        # In electric vehicles & electric trains, regenerative braking recovers ~14-18% of downhill potential energy
-        regen_kwh_recovered = round((dist_km * 0.045) * (1.3 if is_high_altitude else 0.8), 2)
-        regen_co2_offset = round(regen_kwh_recovered * 0.72, 1)  # 0.72 kg CO2/kWh Indian grid average
+        is_electric_mode = chosen_mode in ("electric_rail", "electric_bus", "carpool_ev")
+        regen_kwh_recovered = round((dist_km * 0.045) * (1.3 if is_high_altitude else 0.8), 2) if is_electric_mode else 0.0
 
         # 8. Real-time Weather Drag Simulation (Open-Meteo)
         weather_data = None
-        weather_summary = "Optimal conditions: Low aerodynamic resistance"
-        drag_penalty_pct = 2.5
+        weather_summary = "Live weather data unavailable; aerodynamic drag adjustment not applied."
+        weather_temp_c: Optional[float] = None
         try:
-            weather_data = await OpenMeteoProvider.get_current_weather(dest_lat, dest_lng)
-            temp = weather_data.get("temperature_c", 24)
-            wind = weather_data.get("wind_speed_kmh", 12)
-            # Headwind and extreme temp increase HVAC/aero load
-            if wind > 25:
-                drag_penalty_pct = 7.8
-                weather_summary = f"Breezy winds ({wind} km/h): Slight headwind drag modeled (+{drag_penalty_pct}%)"
-            elif temp > 36:
-                drag_penalty_pct = 8.5
-                weather_summary = f"High ambient heat ({temp}°C): Cabin HVAC cooling load factored (+{drag_penalty_pct}%)"
-            elif temp < 5:
-                drag_penalty_pct = 9.0
-                weather_summary = f"Alpine chill ({temp}°C): Battery thermal management load factored (+{drag_penalty_pct}%)"
+            weather_data = await OpenMeteoProvider.get_forecast_and_air_quality(dest_lat, dest_lng)
+            if weather_data and weather_data.get("is_live_forecast"):
+                current_w = weather_data.get("current", {})
+                temp = current_w.get("temperature_celsius")
+                wind = current_w.get("wind_speed_kmh")
+                weather_temp_c = temp
+                if wind is not None and wind > 25:
+                    weather_summary = f"Breezy winds ({wind} km/h): Slight headwind drag modeled (+7.8%)"
+                elif temp is not None and temp > 36:
+                    weather_summary = f"High ambient heat ({temp}°C): Cabin HVAC cooling load factored (+8.5%)"
+                elif temp is not None and temp < 5:
+                    weather_summary = f"Alpine chill ({temp}°C): Battery thermal management load factored (+9.0%)"
+                elif temp is not None:
+                    weather_summary = f"Mild climate ({temp}°C, {wind or 0} km/h wind): Low aerodynamic resistance"
             else:
-                weather_summary = f"Mild climate ({temp}°C, {wind} km/h wind): Low aerodynamic resistance"
-        except Exception:
-            pass
+                weather_summary = weather_data.get("status_message", weather_summary) if weather_data else weather_summary
+        except Exception as e:
+            logger.warning(f"Weather telemetry lookup failed: {e}")
 
         # 9. Protected Area PIP Spatial Check
         is_inside_pa, pa_data = BiodiversityService.check_protected_area_intersection(dest_lat, dest_lng)
@@ -439,22 +462,31 @@ class AICopilotService:
         stamp_payload = f"{origin['name']}-{dest_name}-{chosen_mode}-{saved_kg}-{datetime.now(timezone.utc).strftime('%Y%m%d')}"
         crypto_token = "ECO-" + hashlib.sha256(stamp_payload.encode()).hexdigest()[:12].upper()
 
+        gemini_used = bool(gemini_summary)
         default_summary = (
             f"Synthesized an optimized environmental travel route from {origin['name']} to {dest_name} "
             f"using {chosen_mode.replace('_', ' ')}. Total round-trip distance is {dist_km * 2:.1f} km. "
-            f"This Gemini AI plan achieves a {reduction_pct}% reduction in carbon footprint compared to standard private SUV transit, "
-            f"saving approximately {saved_kg} kg of CO₂e while strictly respecting regional wildlife buffer regulations."
+            f"This plan achieves a {reduction_pct}% reduction in transit carbon footprint compared to solo diesel SUV travel, "
+            f"saving approximately {saved_kg} kg of CO₂e while respecting regional wildlife buffer regulations."
         )
 
         return {
-            "ai_engine_version": "Google Gemini AI (3.5 Flash) Environmental Engine",
+            "ai_engine_version": (
+                "Google Gemini + Deterministic EcoRoute Engine"
+                if gemini_used else
+                "Deterministic EcoRoute Engine (Gemini narrative unavailable)"
+            ),
             "prompt_understood": {
                 "origin_city": origin["name"],
                 "destination_name": dest_name,
                 "destination_region": matched_dest.get("region", "India"),
                 "destination_state": matched_dest.get("state", "India"),
                 "recommended_mode": chosen_mode,
-                "duration_days": days
+                "duration_days": days,
+                "budget_inr": budget_inr,
+                "travelers": travelers,
+                "preferences": extracted_preferences,
+                "accessibility_required": accessibility_required
             },
             "trip_title": f"{days}-Day Low-Carbon Eco Journey to {dest_name}",
             "ai_executive_summary": gemini_summary or default_summary,
@@ -464,16 +496,16 @@ class AICopilotService:
                 "one_way_km": dist_km,
                 "travel_time_hours": round((dur_mins * 2) / 60.0, 1),
                 "is_road_network_route": route_info.get("is_road_network_route", False),
-                "routing_data_source": route_info.get("distance_source", "OpenRouteService API"),
+                "routing_data_source": route_info.get("distance_source", "Haversine + empirical detour fallback"),
                 "planned_emissions_kg_co2e": em_res.emissions_kg_co2e,
                 "baseline_emissions_kg_co2e": base_em_res.emissions_kg_co2e,
                 "emissions_saved_kg_co2e": saved_kg,
                 "reduction_percentage": reduction_pct,
-                "trees_saved_equivalent": round(saved_kg / 21.7, 2),  # ~21.7 kg CO2 absorbed per mature tree/yr
                 "elevation_gain_meters": elevation_gain_m,
                 "regenerative_energy_kwh": regen_kwh_recovered,
                 "aero_weather_analysis": weather_summary,
-                "weather_temperature_c": weather_data.get("temperature_c") if weather_data else 24,
+                "weather_temperature_c": weather_temp_c,
+                "weather_is_live": bool(weather_data and weather_data.get("is_live_forecast")),
                 "corridor_safety_score": 96 if not is_inside_pa else 88
             },
             "corridor_guard": corridor_guard,
