@@ -99,7 +99,6 @@ Other root scripts:
 - `npm run dev:backend` / `npm run dev:frontend` - run either service individually
 
 ### Demo Accounts (Local Development)
-- **Admin**: `admin@ecoroute.in` / `Admin@EcoRoute2026`
 - **Traveler**: `aarav.sharma@gmail.com` / `AaravEco@2026`
 - **Demo Default**: `traveler@ecoroute.ai` / `Traveler@2026`
 
